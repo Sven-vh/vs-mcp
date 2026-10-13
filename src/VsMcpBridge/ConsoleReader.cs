@@ -77,53 +77,69 @@ namespace VsMcpBridge
         /// Tries the debuggee first, then Visual Studio's console host processes (VsDebugConsole.exe
         /// keeps the window open after the program exits), newest first.
         /// </summary>
-        public static string Read(int debuggeePid, string debuggeeName, int tailLines, out bool ok)
+        public enum Status
         {
-            var candidates = new List<(int pid, string what)>();
-            if (debuggeePid > 0)
+            /// <summary>Console text returned.</summary>
+            Ok,
+
+            /// <summary>Nothing has been debugged in this Visual Studio session yet.</summary>
+            NothingDebugged,
+
+            /// <summary>The program runs but has no console (GUI / windowed program).</summary>
+            NoConsole,
+
+            /// <summary>The program exited and its console window is gone.</summary>
+            ConsoleClosed,
+        }
+
+        /// <summary>
+        /// Reads the debuggee's console. A running debuggee is read directly; one that has exited is
+        /// found in Visual Studio's console host (VsDebugConsole.exe keeps the window open after the
+        /// program ends), but only a window that shows this very process's exit line - an older
+        /// console left open by an earlier session must never be passed off as this program's output.
+        /// </summary>
+        public static string Read(int debuggeePid, string debuggeeName, int tailLines, out Status status)
+        {
+            string label = (string.IsNullOrEmpty(debuggeeName) ? "the program" : debuggeeName) + " (pid " + debuggeePid + ")";
+            if (debuggeePid <= 0)
             {
-                candidates.Add((debuggeePid, (string.IsNullOrEmpty(debuggeeName) ? "debuggee" : debuggeeName) + " (pid " + debuggeePid + ")"));
+                status = Status.NothingDebugged;
+                return null;
             }
 
-            foreach (Process p in Process.GetProcessesByName("VsDebugConsole").OrderByDescending(SafeStart))
+            if (IsRunning(debuggeePid))
             {
-                candidates.Add((p.Id, "VsDebugConsole.exe (pid " + p.Id + ", console kept open by Visual Studio)"));
+                string text = RunChild(debuggeePid, out _);
+                status = text == null ? Status.NoConsole : Status.Ok;
+                return text == null ? null : Format("Console of " + label, text, tailLines);
             }
 
-            var errors = new List<string>();
-            foreach ((int pid, string what) in candidates)
+            string marker = "(process " + debuggeePid + ")";
+            foreach (Process host in Process.GetProcessesByName("VsDebugConsole").OrderByDescending(SafeStart))
             {
-                string text = RunChild(pid, out string error);
-                if (text == null)
+                string text = RunChild(host.Id, out _);
+                if (text != null && text.IndexOf(marker, StringComparison.Ordinal) >= 0)
                 {
-                    errors.Add(what + ": " + error);
-                    continue;
+                    status = Status.Ok;
+                    return Format("Console of " + label + " (exited; window kept open by Visual Studio)", text, tailLines);
                 }
-
-                List<string> lines = text.Split('\n').ToList();
-                int total = lines.Count;
-                if (tailLines > 0 && lines.Count > tailLines)
-                {
-                    lines = lines.Skip(lines.Count - tailLines).ToList();
-                }
-
-                ok = true;
-                return "Console of " + what + ": " + total + " line(s)" + (total > lines.Count ? ", last " + lines.Count + " shown" : "") + ".\n" +
-                       (lines.Count == 0 || (lines.Count == 1 && lines[0].Length == 0) ? "(empty)" : string.Join("\n", lines));
             }
 
-            ok = false;
-            bool exited = debuggeePid <= 0 || !IsRunning(debuggeePid);
-            if (exited && !candidates.Skip(1).Any())
+            status = Status.ConsoleClosed;
+            return null;
+        }
+
+        private static string Format(string header, string text, int tailLines)
+        {
+            List<string> lines = text.Split('\n').ToList();
+            int total = lines.Count;
+            if (tailLines > 0 && lines.Count > tailLines)
             {
-                return "The program has exited and its console window is already closed (Visual Studio option Tools > Options > Debugging > " +
-                       "General > 'Automatically close the console when debugging stops' is on), so its output is gone. " +
-                       "To read the final output, set a breakpoint on the last line of main (e.g. the return) and call get_console_output while paused, " +
-                       "or ask the user to turn that option off.";
+                lines = lines.Skip(lines.Count - tailLines).ToList();
             }
 
-            return "Could not read a console window:\n  " + string.Join("\n  ", errors) +
-                   "\nGUI programs have no console; for OutputDebugString output use get_output(pane='Debug').";
+            return header + ": " + total + " line(s)" + (total > lines.Count ? ", last " + lines.Count + " shown" : "") + ".\n" +
+                   (lines.Count == 0 || (lines.Count == 1 && lines[0].Length == 0) ? "(empty)" : string.Join("\n", lines));
         }
 
         private static bool IsRunning(int pid)

@@ -58,10 +58,14 @@ change) and returns the full state, so no polling is needed. On timeout the prog
   `get_locals(depth=1..3)` or `evaluate(expr, depth=2)`. Values of uninitialized memory are shown but
   never expanded (`[not expanded: unreadable or uninitialized memory]`) - expanding garbage can crash
   the debugger.
-- Program **stdout/stderr** (printf, std::cout, assert messages of console apps): `get_console_output`.
-  Read it while the program is still alive (paused or running): with VS's "Automatically close the
-  console when debugging stops" on, the window - and its text - is gone once the program exits. For the
-  final output, break on the last line of `main` first.
+- **What the program printed**: `get_console_output`. Console programs: the console window text
+  (printf, std::cout, assert messages). No console - a GUI/windowed program, or the window already
+  closed - and it automatically returns the Visual Studio **Output window (Debug pane)** instead, with a
+  note saying so. That pane always exists while debugging and holds OutputDebugString, tracepoints,
+  exceptions and the exit code; printf of a program without a console is not captured anywhere (log via
+  OutputDebugString or tracepoints instead). With VS's "Automatically close the console when debugging
+  stops" on, console text is gone once the program exits: read it while paused (e.g. a breakpoint on the
+  last line of `main`).
   **OutputDebugString**, tracepoints, first-chance exceptions, exit codes: `get_output(pane="Debug")`.
   Build log: `get_output(pane="Build")`; diagnostics: `get_error_list`.
 

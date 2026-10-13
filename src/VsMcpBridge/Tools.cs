@@ -18,7 +18,7 @@ namespace VsMcpBridge
 @"Controls the Visual Studio 2022 debugger of a running VS instance (via the MCP Debugger extension).
 Typical flow: vs_status -> bp_add(file, line) -> debug_start(mode='run' | 'step_over') -> read the returned report (location, source, locals, call stack) -> step_over / step_into / step_out / debug_continue -> evaluate / watch_add / set_variable -> debug_stop.
 Execution tools (debug_start, debug_continue, step_*, run_to_line) wait until the debugger breaks or the program exits and return the state, so you do not need to poll.
-Program stdout (console window): get_console_output. Visual Studio Output window: get_output(pane='Debug' | 'Build'). Build errors: build / get_error_list.
+Program output: get_console_output (the console window if the program has one, otherwise automatically the Visual Studio Output window's Debug pane). Any Output pane: get_output(pane='Debug' | 'Build'). Build errors: build / get_error_list.
 A failed C++ assert shows an Abort/Retry/Ignore box; the report says so - answer with debuggee_dialog(action='click', button='Retry') to break at the assert.
 Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is shared with the user: do not stop their session or remove their breakpoints unless asked.";
 
@@ -131,7 +131,7 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
                     P("since_last", "boolean", "Only text added since the previous get_output call for this pane."),
                     P("filter_noise", "boolean", "Hide module load/unload and thread exit lines (default: on for Debug)."),
                     P("contains", "string", "Only lines containing this text.")),
-                T("get_console_output", "Read the debugged program's console window (its stdout/stderr text, e.g. printf / std::cout), also after it exited while the console is still open.",
+                T("get_console_output", "Read what the debugged program printed. Console programs: the console window text (stdout/stderr, printf / std::cout), also after exit while Visual Studio keeps the window open. No console (GUI/windowed program, or the window already closed): automatically falls back to the Visual Studio Output window's Debug pane (OutputDebugString, tracepoints, exceptions, exit code) and says so - printf of a program without a console is not captured anywhere.",
                     P("tail_lines", "integer", "Last N lines (default 100; 0 = whole buffer).")),
                 T("get_events", "Debugger event log: breaks, exceptions (first-chance and unhandled), session start/end with exit codes, builds. Poll with since=last_seq while the program runs.",
                     P("since", "integer", "Only events after this sequence number."),

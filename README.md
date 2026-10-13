@@ -95,7 +95,7 @@ any time. Running arbitrary VS commands is off by default.
 | *"No Visual Studio instance with the MCP Debugger extension is running"* | Start Visual Studio. If it is running, check **Extensions > Manage Extensions > Installed** for *MCP Debugger*. |
 | *"The MCP Debugger is disabled"* | **Tools > MCP Debugger: Enabled**. |
 | *"Not permitted: ..."* | That action is switched off in **Tools > Options > MCP Debugger > Permissions**. |
-| Console output gone after the program exits | VS closes the console when debugging stops (*Tools > Options > Debugging > General > Automatically close the console*). Turn that off, or let the agent read it while paused. |
+| The agent can't see `printf` output | Programs without a console window (GUI apps) have nowhere to print to; the agent then reads the Output window instead (OutputDebugString, tracepoints, exceptions). For console apps, VS may close the console when debugging stops (*Tools > Options > Debugging > General > Automatically close the console*) - turn that off, or let the agent read it while paused. |
 
 </details>
 
@@ -204,7 +204,7 @@ debug_start(mode="run")          # F5 - builds, runs to the first breakpoint ("s
 step_over / step_into / step_out / debug_continue / run_to_line
 get_locals(depth=1) · evaluate("p.x * 2") · watch_add([...]) · set_variable("x", "5")
 get_callstack → select_frame(n) · get_threads → select_thread(id)
-get_console_output · get_output(pane="Debug") · get_error_list
+get_console_output (console, or the Output window if there is none) · get_output(pane="Debug") · get_error_list
 debug_stop                       # then remove the breakpoints and watches you added
 ```
 

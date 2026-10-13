@@ -195,9 +195,40 @@ namespace VsMcpBridge
             int pid = info.GetInt("pid") ?? 0;
             string name = info.GetString("name");
             int tail = args.GetInt("tail_lines") ?? 100;
-            string text = await Task.Run(() => ConsoleReader.Read(pid, name, tail, out _));
-            bool ok = !text.StartsWith("No debuggee", StringComparison.Ordinal) && !text.StartsWith("Could not", StringComparison.Ordinal);
-            return Text(note == null ? text : note + "\n" + text, !ok);
+            ConsoleReader.Status status = ConsoleReader.Status.NothingDebugged;
+            string text = await Task.Run(() => ConsoleReader.Read(pid, name, tail, out status));
+            if (status != ConsoleReader.Status.Ok)
+            {
+                // No console to read: fall back to the Visual Studio Output window, which always
+                // exists while debugging and holds what the program sent to the debugger.
+                string who = string.IsNullOrEmpty(name) ? "The program" : name;
+                string why;
+                switch (status)
+                {
+                    case ConsoleReader.Status.NoConsole:
+                        why = who + " has no console window (a GUI/windowed program, or started without one), so its printf / std::cout output " +
+                              "is not captured anywhere. Showing the Visual Studio Output window (Debug pane) instead: OutputDebugString, " +
+                              "tracepoints, exceptions, exit code. To see more, log with OutputDebugString or use tracepoints (bp_add log_message).";
+                        break;
+                    case ConsoleReader.Status.ConsoleClosed:
+                        why = who + " has exited and its console window is already closed (Tools > Options > Debugging > General > 'Automatically " +
+                              "close the console when debugging stops'), so its printf / std::cout output is gone. Next time read it while the " +
+                              "program is paused (e.g. a breakpoint on the last line of main). Showing the Visual Studio Output window (Debug pane) instead:";
+                        break;
+                    default:
+                        why = "Nothing has been debugged in this Visual Studio session yet. Showing the Visual Studio Output window (Debug pane):";
+                        break;
+                }
+
+                (string pane, bool paneError, _) = await _vs.CallAsync(
+                    "get_output",
+                    new Dictionary<string, object> { ["pane"] = "Debug", ["tail_lines"] = tail },
+                    TimeSpan.FromSeconds(30));
+                text = why + "\n" + pane;
+                return Text(note == null ? text : note + "\n" + text, paneError && status == ConsoleReader.Status.NothingDebugged);
+            }
+
+            return Text(note == null ? text : note + "\n" + text, false);
         }
 
         // ------------------------------------------------------------------ JSON-RPC plumbing

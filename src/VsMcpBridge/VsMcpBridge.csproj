@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    stdio MCP server that Claude Code (or any MCP client) launches. It owns the MCP protocol and the
+    tool schemas, and forwards tool calls to the MCP Debugger extension inside Visual Studio over a
+    named pipe. .NET Framework 4.8 + only framework assemblies (JavaScriptSerializer for JSON), so it
+    is a single dependency-free exe that runs on any Windows 10/11 machine.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>VsMcpBridge</RootNamespace>
+    <AssemblyName>VsMcpBridge</AssemblyName>
+    <Version>0.1.0</Version>
+    <FileVersion>0.1.0.0</FileVersion>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <Product>VS MCP Debugger bridge</Product>
+    <Nullable>disable</Nullable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+</Project>

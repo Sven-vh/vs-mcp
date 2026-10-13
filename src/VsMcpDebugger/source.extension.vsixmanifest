@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0"
+                 xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011"
+                 xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
+
+  <Metadata>
+    <Identity Id="VsMcpDebugger.5E3A9C21-7B4D-4F8E-A1C6-2D9B8E7F4A10"
+              Version="0.1.0"
+              Language="en-US"
+              Publisher="VsMcpDebugger" />
+    <DisplayName>MCP Debugger (AI agent debugger control)</DisplayName>
+    <Description xml:space="preserve">Lets AI coding agents (Claude Code and other MCP clients) drive the Visual Studio debugger: build, start (F5/F10/F11), set breakpoints, step in/over/out, inspect locals, the call stack, threads and watches, evaluate and modify expressions, and read the output window. Agents connect through the bundled stdio MCP bridge (VsMcpBridge.exe). Settings: Tools > Options > MCP Debugger.</Description>
+    <Tags>mcp, debugger, ai, agent, claude</Tags>
+  </Metadata>
+
+  <Installation>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,18.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Pro" Version="[17.0,18.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Enterprise" Version="[17.0,18.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+  </Installation>
+
+  <Prerequisites>
+    <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[17.0,18.0)" DisplayName="Visual Studio core editor" />
+  </Prerequisites>
+
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.VsPackage"
+           d:Source="Project"
+           d:ProjectName="%CurrentProject%"
+           Path="|%CurrentProject%;PkgdefProjectOutputGroup|" />
+  </Assets>
+
+</PackageManifest>

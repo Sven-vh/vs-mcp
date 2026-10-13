@@ -1,0 +1,17 @@
+# build output
+bin/
+obj/
+artifacts/
+dist/
+packages/
+*.vsix
+
+# Visual Studio / CMake
+.vs/
+out/
+*.user
+*.suo
+
+# test scratch
+example/_main_backup.cpp
+__pycache__/

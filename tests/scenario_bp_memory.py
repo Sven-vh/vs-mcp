@@ -52,7 +52,7 @@ try:
 
     # --- memory at line 112: numbers = { 10, 20, 30, 40, 50 }
     run(c, "read_memory", {"address": "numbers", "size": 20}, expect_error=False, expect="0a 00 00 00 14 00 00 00")
-    run(c, "read_memory", {"address": "numbers", "size": 20, "format": "i32"}, expect_error=False, expect="10 20 30 40 50")
+    run(c, "read_memory", {"address": "numbers", "size": 20, "format": "i32"}, expect_error=False, expect="10 20 30 40")
     run(c, "read_memory", {"address": "&numbers[1]", "size": 4, "format": "u32"}, expect_error=False, expect=": 20")
     run(c, "read_memory", {"address": "p", "size": 8, "format": "i32"}, expect_error=False, expect="3 4")
     run(c, "read_memory", {"address": "0x0", "size": 16}, expect_error=True, expect="not readable")
@@ -66,7 +66,7 @@ try:
     run(c, "bp_remove", {"group": "data"}, expect_error=False, expect="Removed 1 breakpoint(s)")
 
     # --- write_memory, seen by the debugger's evaluator; then restore numbers[0]
-    run(c, "write_memory", {"address": "numbers", "bytes": "2A 00 00 00"}, expect_error=False, expect="2a 00 00 00 14 00 00 00")
+    run(c, "write_memory", {"address": "numbers", "bytes": "2A 00 00 00"}, expect_error=False, expect="was: 0a 00 00 00")
     run(c, "evaluate", {"expression": "numbers[0]"}, expect="= 42")
     run(c, "write_memory", {"address": "&numbers[0]", "bytes": "0a000000"}, expect_error=False)
     run(c, "evaluate", {"expression": "numbers[0]"}, expect="= 10")

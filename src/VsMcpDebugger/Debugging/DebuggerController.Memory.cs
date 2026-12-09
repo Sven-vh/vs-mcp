@@ -865,7 +865,7 @@ namespace VsMcpDebugger.Debugging
             {
                 string text = SafeGet(() => GetPaneText(pane.Key)) ?? "";
                 IEnumerable<string> fresh = SplitLines(text.Substring(pane.Value.Resolve(text)))
-                    .Where(l => l.Trim().Length > 0 && !NoiseLine.IsMatch(l));
+                    .Where(l => l.Trim().Length > 0 && !NoiseLine.IsMatch(l) && !l.TrimStart().StartsWith("[NavTree]", StringComparison.Ordinal));
                 foreach (string l in fresh)
                 {
                     lines.Add("[" + pane.Key + "] " + l.TrimEnd());

@@ -48,8 +48,27 @@ debug_stop                     # when finished; then remove your breakpoints/wat
 ```
 
 Every execution tool **waits** for the next break / program end (default ~20 s, `timeout_seconds` to
-change) and returns the full state, so no polling is needed. On timeout the program keeps running:
+change) and returns the state, so no polling is needed. On timeout the program keeps running:
 `wait_for_break`, `debug_break` (pause), or `get_events(since=N)`.
+
+### Work efficiently (fewer calls, fewer tokens)
+
+Every tool call is a full round trip for you; the debugger itself answers in milliseconds. So:
+
+- **`batch`** whenever you know the next steps: `batch(calls=[{tool:"bp_add",args:{file,line}},
+  {tool:"debug_start"}, {tool:"evaluate",args:{expressions:["i","total"]}}])`. Intermediate execution
+  steps report briefly; it stops at the first error or when execution needs attention (exception,
+  dialog, program exit, timeout) and then shows the current state.
+- **`step_until`** instead of repeated step_over + evaluate: `step_until(until="total > 100",
+  trace=["i","total"])` or `step_until(line=60)` returns one trace line per step (line, function
+  changes, changed values). For thousands of iterations use a conditional breakpoint or a tracepoint
+  (`bp_add(log_message="i={i}")` + `get_output(pane="Debug")`) instead.
+- **`evaluate(expressions=[...])`** reads many values in one call.
+- Stop reports are **deltas** by default (`report="auto"`): `Locals changed (N unchanged, not shown)`
+  lists only values that changed since the last report you saw (with `(was ...)`), and
+  `Call stack: unchanged` means only the line moved. Pass `report="full"` when you need everything
+  again, `report="brief"` when only the location matters. Runtime/CRT frames are collapsed into
+  `[external code, N frames]`; paths are relative to the open solution/folder.
 
 ## 3. Reading results
 
@@ -137,7 +156,7 @@ change) and returns the full state, so no polling is needed. On timeout the prog
 Session: `vs_status`, `vs_list_instances`, `vs_select_instance`, `get_events`.
 Build: `build`, `get_error_list`.
 Execution: `debug_start`, `debug_attach`, `debug_stop`, `debug_restart`, `debug_break`, `debug_continue`,
-`step_over`, `step_into`, `step_out`, `run_to_line`, `set_next_statement`, `wait_for_break`, `get_location`.
+`step_over`, `step_into`, `step_out`, `step_until`, `run_to_line`, `set_next_statement`, `wait_for_break`, `get_location`. Batching: `batch`.
 Breakpoints: `bp_add` (also groups, filters, data breakpoints), `bp_remove`, `bp_set_enabled`, `bp_list`,
 `exception_settings`.
 Inspection: `get_callstack`, `select_frame`, `get_threads`, `select_thread`, `get_locals`, `evaluate`,

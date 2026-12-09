@@ -212,8 +212,12 @@ debug_stop                       # then remove the breakpoints and watches you a
 ```
 
 - Execution tools **wait** until the debugger breaks or the program exits (default 20 s, `timeout_seconds`)
-  and return a full report: `STATE`, location, source with `->` at the current line, call stack, locals,
+  and return a report: `STATE`, location, source with `->` at the current line, call stack, locals,
   watches, new debug output. No polling needed.
+- Built for few round trips and small outputs: reports are **deltas** (only changed locals/watches, call
+  stack only when it changed, runtime frames collapsed; `report="full"` for everything), `batch` runs
+  several tools in one call, `step_until(until="total > 100", trace=["i","total"])` replaces a loop of
+  step + evaluate calls, and `evaluate(expressions=[...])` reads many values at once.
 - `Not started: the build failed` comes with the compiler errors - fix and retry. Stale binaries are never launched.
 - `RUNNING, but the debuggee is showing a dialog box` (failed assert): `debuggee_dialog(action="click", button="Retry")` breaks at the assert.
 - `BLOCKED: Visual Studio is showing a modal dialog` includes the dialog text: `debuggee_dialog(target="vs", ...)` or ask the user.
@@ -223,13 +227,14 @@ debug_stop                       # then remove the breakpoints and watches you a
   clean up after yourself.
 
 <details>
-<summary>All 43 tools</summary>
+<summary>All 49 tools</summary>
 
 | Area | Tools |
 |---|---|
 | Session | `vs_status`, `vs_list_instances`, `vs_select_instance`, `get_events` |
 | Build | `build`, `get_error_list` |
-| Execution | `debug_start`, `debug_attach`, `debug_stop`, `debug_restart`, `debug_break`, `debug_continue`, `step_over`, `step_into`, `step_out`, `run_to_line`, `set_next_statement`, `wait_for_break`, `get_location` |
+| Execution | `debug_start`, `debug_attach`, `debug_stop`, `debug_restart`, `debug_break`, `debug_continue`, `step_over`, `step_into`, `step_out`, `step_until` (step until a condition/line, with a trace), `run_to_line`, `set_next_statement`, `wait_for_break`, `get_location` |
+| Batching | `batch` (several tools in one call) |
 | Breakpoints | `bp_add` (line/function/data breakpoints, conditions, tracepoints, groups, thread filters), `bp_remove`, `bp_set_enabled`, `bp_list`, `exception_settings` (break when thrown) |
 | Inspection | `get_callstack`, `select_frame`, `get_threads`, `select_thread`, `get_locals`, `evaluate`, `set_variable`, `watch_add`, `watch_remove`, `watch_list` |
 | Threads / processes | `thread_freeze`, `get_parallel_stacks`, `evaluate_all_threads`, `get_registers`, `get_modules`, `list_processes` |

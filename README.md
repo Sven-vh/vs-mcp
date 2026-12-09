@@ -5,12 +5,12 @@
 **Let your AI coding agent drive the Visual Studio debugger (2022 and 2026).**<br>
 It sets the breakpoints, steps through the code, reads the variables - and tells you what is wrong.
 
-[![Build](https://github.com/Sven-vh/VsMcpDebugger/actions/workflows/build.yml/badge.svg)](https://github.com/Sven-vh/VsMcpDebugger/actions/workflows/build.yml)
-[![Latest release](https://img.shields.io/github/v/release/Sven-vh/VsMcpDebugger?label=download&color=5C2D91)](https://github.com/Sven-vh/VsMcpDebugger/releases/latest)
+[![Build](https://github.com/Sven-vh/vs-mcp/actions/workflows/build.yml/badge.svg)](https://github.com/Sven-vh/vs-mcp/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/Sven-vh/vs-mcp?label=download&color=5C2D91)](https://github.com/Sven-vh/vs-mcp/releases/latest)
 ![Visual Studio 2022 | 2026](https://img.shields.io/badge/Visual%20Studio-2022%20%7C%202026-5C2D91?logo=visualstudio&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20any%20client-D97757)
 
-### [⬇&nbsp; Download VsMcpDebugger.vsix](https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/VsMcpDebugger.vsix)
+### [⬇&nbsp; Download VsMcpDebugger.vsix](https://github.com/Sven-vh/vs-mcp/releases/latest/download/VsMcpDebugger.vsix)
 
 [Install](#-install) · [Try it](#-try-it) · [In Visual Studio](#-in-visual-studio) · [For AI agents](#-for-ai-agents) · [Development](#-development)
 
@@ -64,14 +64,14 @@ answer briefly:
 > [!TIP]
 > **Easiest: ask your AI.** Paste this into Claude Code (or your agent of choice):
 >
-> *Install the Visual Studio MCP Debugger for me: https://github.com/Sven-vh/VsMcpDebugger*
+> *Install the Visual Studio MCP Debugger for me: https://github.com/Sven-vh/vs-mcp*
 >
 > It follows the [instructions for AI agents](#-for-ai-agents) below. It will ask you to close Visual
 > Studio for a moment, because extensions can only be installed while VS is closed.
 
 **Or do it yourself (1 minute):**
 
-1. **[Download VsMcpDebugger.vsix](https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/VsMcpDebugger.vsix)** (always the latest build).
+1. **[Download VsMcpDebugger.vsix](https://github.com/Sven-vh/vs-mcp/releases/latest/download/VsMcpDebugger.vsix)** (always the latest build).
 2. **Close Visual Studio**, double-click the downloaded file and click **Install**.
    (Windows may say the extension isn't signed - that's expected, install anyway.)
 3. **Start Visual Studio.** A bar appears at the top - click **Set up Claude Code**:
@@ -170,13 +170,13 @@ idempotent; re-run it to update.
 
 ```powershell
 $installer = "$env:TEMP\Install-VsMcpDebugger.ps1"
-Invoke-WebRequest https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/Install-VsMcpDebugger.ps1 -OutFile $installer -UseBasicParsing
+Invoke-WebRequest https://github.com/Sven-vh/vs-mcp/releases/latest/download/Install-VsMcpDebugger.ps1 -OutFile $installer -UseBasicParsing
 powershell -ExecutionPolicy Bypass -File $installer            # add -SkipVsix if VS must stay open
 ```
 
 Installer switches: `-VsixPath <file>` (use a local .vsix), `-SkipVsix`, `-SkipClaude`, `-Uninstall`,
 `-Repo owner/name`. If the download is blocked (proxy, firewall), download the .vsix from the
-[releases page](https://github.com/Sven-vh/VsMcpDebugger/releases/latest) by hand and pass `-VsixPath`;
+[releases page](https://github.com/Sven-vh/vs-mcp/releases/latest) by hand and pass `-VsixPath`;
 for a private fork, a logged-in GitHub CLI (`gh auth login`) is used as a fallback.
 
 <details>

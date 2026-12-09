@@ -24,7 +24,7 @@
 [CmdletBinding()]
 param(
     [string]$VsixPath,
-    [string]$Repo = 'Sven-vh/VsMcpDebugger',
+    [string]$Repo = 'Sven-vh/vs-mcp',
     [switch]$SkipVsix,
     [switch]$SkipClaude,
     [switch]$Uninstall

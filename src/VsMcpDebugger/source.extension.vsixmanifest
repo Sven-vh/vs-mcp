@@ -10,7 +10,7 @@
               Publisher="VsMcpDebugger" />
     <DisplayName>MCP Debugger (AI agent debugger control)</DisplayName>
     <Description xml:space="preserve">Lets AI coding agents (Claude Code and other MCP clients) drive the Visual Studio debugger, in your own Visual Studio window: build, start or attach, breakpoints (conditions, tracepoints, data breakpoints, groups), step in/over/out, step until a condition, set next statement, locals, call stack, threads and parallel stacks, watches, evaluate and change values, memory, exception settings and Edit and Continue. Agents connect through the bundled stdio MCP bridge (VsMcpBridge.exe). Settings: Tools > Options > MCP Debugger.</Description>
-    <MoreInfo>https://github.com/Sven-vh/VsMcpDebugger</MoreInfo>
+    <MoreInfo>https://github.com/Sven-vh/vs-mcp</MoreInfo>
     <License>LICENSE</License>
     <Tags>mcp, debugger, ai, agent, claude</Tags>
   </Metadata>

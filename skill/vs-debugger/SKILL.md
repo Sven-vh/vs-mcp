@@ -7,7 +7,7 @@ description: Drive the user's running Visual Studio (2022 or 2026) debugger thro
 
 The **MCP Debugger** extension runs inside the user's Visual Studio (2022 or 2026) and exposes the debugger to
 agents. Claude Code reaches it through the stdio bridge registered as MCP server **`vs-debugger`**
-(tools appear as `mcp__vs-debugger__<tool>`). Source, docs and releases: https://github.com/Sven-vh/VsMcpDebugger
+(tools appear as `mcp__vs-debugger__<tool>`). Source, docs and releases: https://github.com/Sven-vh/vs-mcp
 
 Visual Studio is the user's live IDE. Be a polite guest: do not stop their session, delete their
 breakpoints, or change program state unless the task needs it; clean up the breakpoints/watches you
@@ -26,8 +26,8 @@ added when done (`bp_remove` by id/file:line, `watch_remove all=true`).
 3. Several VS instances: `vs_list_instances`, then `vs_select_instance(pid)`. The bridge auto-picks the
    instance whose folder contains the current working directory.
 4. Not installed / tools missing (no `mcp__vs-debugger__*`)? Follow "For AI agents > Installing it for your
-   user" in the README at https://github.com/Sven-vh/VsMcpDebugger - in short: ask the user to close Visual Studio, then
-   `Invoke-WebRequest https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/Install-VsMcpDebugger.ps1 -OutFile $env:TEMP\Install-VsMcpDebugger.ps1 -UseBasicParsing` and
+   user" in the README at https://github.com/Sven-vh/vs-mcp - in short: ask the user to close Visual Studio, then
+   `Invoke-WebRequest https://github.com/Sven-vh/vs-mcp/releases/latest/download/Install-VsMcpDebugger.ps1 -OutFile $env:TEMP\Install-VsMcpDebugger.ps1 -UseBasicParsing` and
    `powershell -ExecutionPolicy Bypass -File $env:TEMP\Install-VsMcpDebugger.ps1` (`-SkipVsix` keeps VS open).
    Registered but tools missing: start a new Claude Code session or `/mcp`; check `claude mcp get vs-debugger`.
 

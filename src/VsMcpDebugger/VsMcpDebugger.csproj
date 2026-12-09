@@ -94,6 +94,7 @@
     <Compile Include="Debugging\DebuggerController.Memory.cs" />
     <Compile Include="Debugging\DebuggerController.Output.cs" />
     <Compile Include="Debugging\DebuggerController.Report.cs" />
+    <Compile Include="Debugging\DebuggerController.Anchors.cs" />
     <Compile Include="Debugging\DebuggerController.Trace.cs" />
     <Compile Include="Debugging\DebuggerController.Threads.cs" />
     <Compile Include="Debugging\EventLog.cs" />

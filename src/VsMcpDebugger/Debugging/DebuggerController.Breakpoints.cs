@@ -424,6 +424,7 @@ namespace VsMcpDebugger.Debugging
 
             string label = (target == null ? "0x" + hex.ToLowerInvariant() : data + " @ 0x" + hex.ToLowerInvariant()) + ", " + size + " bytes";
             _dataBreakpointLabels[hex] = label;
+            RecordDataValue(label);
             foreach (Breakpoint bp in created)
             {
                 string name = SafeGet(() => bp.Name) ?? "";

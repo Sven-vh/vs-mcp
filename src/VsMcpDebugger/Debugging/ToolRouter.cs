@@ -29,6 +29,19 @@ namespace VsMcpDebugger.Debugging
             VsCommands,
         }
 
+        /// <summary>Tools whose 'line' can be given as a code snippet ('text').</summary>
+        private static readonly HashSet<string> TextAnchored = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "bp_add", "run_to_line", "set_next_statement", "step_until",
+        };
+
+        /// <summary>Tools that print program values (which may contain paths of their own): no path shortening.</summary>
+        private static readonly HashSet<string> ValueTools = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "evaluate", "get_locals", "set_variable", "watch_add", "watch_list", "watch_remove", "read_memory", "write_memory",
+            "evaluate_all_threads", "get_output", "get_registers",
+        };
+
         private readonly DebuggerController _dbg;
         private readonly Func<string> _instanceInfo;
         private readonly Dictionary<string, (Permission perm, Func<JObject, Task<ToolResult>> run)> _routes;
@@ -122,7 +135,18 @@ namespace VsMcpDebugger.Debugging
                 try
                 {
                     _dbg.RequestedReport = DebuggerController.ParseReportMode(Str(args, "report"));
+                    string anchor = TextAnchored.Contains(cmd) ? Str(args, "text") : null;
+                    if (!string.IsNullOrWhiteSpace(anchor))
+                    {
+                        args["line"] = await _dbg.ResolveTextLineAsync(Str(args, "file"), Int(args, "line"), anchor);
+                    }
+
                     result = await route.run(args);
+                    if (!ValueTools.Contains(cmd) && _dbg.RequestedReport != ReportMode.Full && result.Text.Length > 0)
+                    {
+                        string shortened = await _dbg.ShortenPathsAsync(result.Text);
+                        result = result.IsError ? ToolResult.Error(shortened) : ToolResult.Ok(shortened);
+                    }
                 }
                 catch (ToolException ex)
                 {

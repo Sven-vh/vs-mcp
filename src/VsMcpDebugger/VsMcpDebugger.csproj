@@ -91,6 +91,7 @@
     <Compile Include="Debugging\DebuggerController.Build.cs" />
     <Compile Include="Debugging\DebuggerController.Execution.cs" />
     <Compile Include="Debugging\DebuggerController.Inspection.cs" />
+    <Compile Include="Debugging\DebuggerController.Memory.cs" />
     <Compile Include="Debugging\DebuggerController.Output.cs" />
     <Compile Include="Debugging\DebuggerController.Report.cs" />
     <Compile Include="Debugging\DebuggerController.Trace.cs" />

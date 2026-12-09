@@ -63,10 +63,17 @@ namespace VsMcpDebugger.Debugging
 
                 ["bp_add"] = (Permission.Breakpoints, a => _dbg.AddBreakpointAsync(
                     Str(a, "file"), Int(a, "line"), Str(a, "function"), Str(a, "condition"), Str(a, "condition_type"),
-                    Int(a, "hit_count"), Str(a, "hit_count_type"), Str(a, "log_message"), Bool(a, "continue_execution"), Bool(a, "enabled") ?? true)),
-                ["bp_remove"] = (Permission.Breakpoints, a => _dbg.RemoveBreakpointsAsync(Int(a, "id"), Str(a, "file"), Int(a, "line"), Str(a, "function"), Bool(a, "all") ?? false)),
-                ["bp_set_enabled"] = (Permission.Breakpoints, a => _dbg.SetBreakpointsEnabledAsync(Int(a, "id"), Str(a, "file"), Int(a, "line"), Str(a, "function"), Bool(a, "all") ?? false, Bool(a, "enabled") ?? true)),
-                ["bp_list"] = (Permission.None, a => _dbg.ListBreakpointsAsync()),
+                    Int(a, "hit_count"), Str(a, "hit_count_type"), Str(a, "log_message"), Bool(a, "continue_execution"), Bool(a, "enabled") ?? true,
+                    Str(a, "group"), Str(a, "data"), Int(a, "data_size"), Str(a, "filter"))),
+                ["bp_remove"] = (Permission.Breakpoints, a => _dbg.RemoveBreakpointsAsync(Int(a, "id"), Str(a, "file"), Int(a, "line"), Str(a, "function"), Bool(a, "all") ?? false, Str(a, "group"))),
+                ["bp_set_enabled"] = (Permission.Breakpoints, a => _dbg.SetBreakpointsEnabledAsync(Int(a, "id"), Str(a, "file"), Int(a, "line"), Str(a, "function"), Bool(a, "all") ?? false, Bool(a, "enabled") ?? true, Str(a, "group"))),
+                ["bp_list"] = (Permission.None, a => _dbg.ListBreakpointsAsync(Str(a, "group"))),
+
+                // --- memory/exceptions (feature/bp-memory-tools)
+                ["read_memory"] = (Permission.None, a => _dbg.ReadMemoryAsync(Str(a, "address"), Int(a, "size"), Str(a, "format"))),
+                ["write_memory"] = (Permission.ModifyState, a => _dbg.WriteMemoryAsync(Str(a, "address"), Str(a, "bytes"))),
+                ["exception_settings"] = (Permission.Breakpoints, a => _dbg.ExceptionSettingsAsync(Str(a, "action"), Str(a, "group"), Str(a, "name"), Bool(a, "break_when_thrown"), Int(a, "max"))),
+                ["apply_code_changes"] = (Permission.Execution, a => _dbg.ApplyCodeChangesAsync(Int(a, "timeout_seconds") ?? 60)),
 
                 ["get_callstack"] = (Permission.None, a => _dbg.GetCallStackAsync(Int(a, "max_frames") ?? 50, Int(a, "thread_id"))),
                 ["select_frame"] = (Permission.None, a => _dbg.SelectFrameAsync(RequiredInt(a, "index"))),

@@ -114,7 +114,7 @@ namespace VsMcpDebugger.Options
 
         [Category(CatPermissions)]
         [DisplayName("Allow execution control")]
-        [Description("Allow agents to start, stop, restart, attach, pause, continue and step.")]
+        [Description("Allow agents to start, stop, restart, attach, pause, continue and step, and to apply code changes (Edit and Continue).")]
         public bool AllowExecutionControl { get; set; } = Defaults.AllowExecutionControl;
 
         [Category(CatPermissions)]
@@ -124,12 +124,12 @@ namespace VsMcpDebugger.Options
 
         [Category(CatPermissions)]
         [DisplayName("Allow breakpoint edits")]
-        [Description("Allow agents to add, remove, enable and disable breakpoints.")]
+        [Description("Allow agents to add, remove, enable and disable breakpoints (including data breakpoints) and to change exception settings (break when thrown).")]
         public bool AllowBreakpointEdits { get; set; } = Defaults.AllowBreakpointEdits;
 
         [Category(CatPermissions)]
         [DisplayName("Allow modifying program state")]
-        [Description("Allow set_variable and set_next_statement. Note: evaluate can still call functions with side effects.")]
+        [Description("Allow set_variable, set_next_statement and write_memory. Note: evaluate can still call functions with side effects.")]
         public bool AllowModifyState { get; set; } = Defaults.AllowModifyState;
 
         [Category(CatPermissions)]

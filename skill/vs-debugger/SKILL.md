@@ -101,6 +101,10 @@ Every tool call is a full round trip for you; the debugger itself answers in mil
   errors are returned instead.
 - **Build errors**: `debug_start` never launches a stale binary; it returns `Not started: the build
   failed` with `file(line): error Cxxxx: ...` lines. Fix the code and call `debug_start` again.
+- **Anchor on code, not line numbers**: `bp_add(file, text="total += data[i]")`, also for `run_to_line`,
+  `set_next_statement` and `step_until(text=...)`. The unique line containing the snippet is used
+  (whitespace-insensitive); if it occurs several times the error lists the lines - add `line` as a hint and
+  the nearest match wins. Use this after editing a file, when line numbers have shifted.
 - **Function breakpoints** (`bp_add(function="factorial")`) stop at the opening brace, where C++
   arguments are not yet stored - a condition on an argument there never matches. Use file + line of the
   first statement for conditions.
@@ -112,7 +116,7 @@ Every tool call is a full round trip for you; the debugger itself answers in mil
   `ProcessId = 99`; ids from `get_threads`). Native alternative: `condition="$TID == 1234"`.
 - **Data breakpoints** (who overwrites this value?): while paused with the variable in scope,
   `bp_add(data="p.x")` (or `data="&inv.spawn"`, `data="0x..."`, `data_size=1|2|4|8`; default = the type's
-  size, at most 8), then `debug_continue`: it breaks right after the write. Native C/C++ only, at most 4
+  size, at most 8), then `debug_continue`: it breaks right after the write and the report says `Data: p.x = 153 (was 3)`. Native C/C++ only, at most 4
   (hardware), gone when debugging ends.
 - **Raw memory**: `read_memory(address="numbers", size=64)` hex dump (`format="i32"|"f32"|"u64"|"ascii"|"utf16"|...`);
   a pointer/array is read where it points, other variables at their own address, `0x...` as is.

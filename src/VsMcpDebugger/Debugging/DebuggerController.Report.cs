@@ -30,6 +30,7 @@ namespace VsMcpDebugger.Debugging
         private string _baseStackKey;
         private Dictionary<string, string> _baseLocals;
         private Dictionary<string, string> _baseWatches;
+        private string _lastThreadKey;
 
         /// <summary>Report mode for the tool call being dispatched (set by the router, Auto by default).</summary>
         internal ReportMode RequestedReport { get; set; } = ReportMode.Auto;

@@ -397,7 +397,13 @@ namespace VsMcpDebugger.Debugging
             if (thread != null)
             {
                 string threadName = SafeGet(() => thread.Name) ?? "";
-                sb.AppendLine("Thread: " + SafeGet(() => thread.ID.ToString(CultureInfo.InvariantCulture)) + (threadName.Length > 0 ? " \"" + threadName + "\"" : ""));
+                string threadText = SafeGet(() => thread.ID.ToString(CultureInfo.InvariantCulture)) + (threadName.Length > 0 ? " \"" + threadName + "\"" : "");
+                string threadKey = _debuggeePid + "|" + threadText;
+                if (report == ReportMode.Full || threadKey != _lastThreadKey)
+                {
+                    sb.AppendLine("Thread: " + threadText + (report != ReportMode.Full && _lastThreadKey != null && _lastThreadKey.StartsWith(_debuggeePid + "|", StringComparison.Ordinal) ? "   (switched thread)" : ""));
+                    _lastThreadKey = threadKey;
+                }
             }
 
             if (reason == dbgEventReason.dbgEventReasonBreakpoint)
@@ -407,6 +413,11 @@ namespace VsMcpDebugger.Debugging
                 {
                     string described = DescribeBreakpoint(bp);
                     sb.AppendLine("Breakpoint: " + (report == ReportMode.Full ? described : ShortenPaths(described)));
+                    string dataHit = DataHitLine(bp);
+                    if (dataHit != null)
+                    {
+                        sb.AppendLine(dataHit);
+                    }
                 }
             }
 

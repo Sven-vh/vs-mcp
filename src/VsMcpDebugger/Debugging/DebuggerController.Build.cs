@@ -99,6 +99,19 @@ namespace VsMcpDebugger.Debugging
             else
             {
                 int seq = _buildDoneSeq;
+                string command = rebuild || openFolder ? (rebuild ? "Build.RebuildSolution" : "Build.BuildSolution") : null;
+                if (command != null && !await WaitForCommandAvailableAsync(command, Math.Min(timeoutSeconds, 120)))
+                {
+                    return new BuildOutcome
+                    {
+                        Failed = true,
+                        Summary = "BUILD NOT STARTED: " + command + " is unavailable.",
+                        Report = "BUILD NOT STARTED: Visual Studio does not offer " + command + " right now" +
+                                 (openFolder ? " - CMake is probably still configuring (Output window, CMake pane). Try again when it is done." : "."),
+                    };
+                }
+
+                await _jtf.SwitchToMainThreadAsync();
                 if (openFolder)
                 {
                     // Not Build.BuildAll: invoked through DTE that one also runs a C++ Build Insights
@@ -125,6 +138,32 @@ namespace VsMcpDebugger.Debugging
             BuildOutcome outcome = AnalyzeBuild(output, solutionFailed, sw.Elapsed, timedOut ? timeoutSeconds : 0, true);
             Events.Add("build", outcome.Summary);
             return outcome;
+        }
+
+        /// <summary>
+        /// Waits until a VS command can run. Right after a CMake folder opens, the build commands stay
+        /// unavailable until configuration finishes, and invoking them fails with a bare E_FAIL.
+        /// </summary>
+        private async Task<bool> WaitForCommandAvailableAsync(string name, int timeoutSeconds)
+        {
+            var sw = Stopwatch.StartNew();
+            while (true)
+            {
+                await _jtf.SwitchToMainThreadAsync();
+                bool available = SafeGet(() => _dte.Commands.Item(name).IsAvailable);
+                if (available)
+                {
+                    return true;
+                }
+
+                if (sw.Elapsed.TotalSeconds >= timeoutSeconds)
+                {
+                    return false;
+                }
+
+                await TaskScheduler.Default;
+                await Task.Delay(500);
+            }
         }
 
         private async Task<bool> WaitForBuildDoneAsync(int doneSeq, PaneCursor cursor, bool watchPane, int timeoutSeconds, Stopwatch sw)
@@ -171,17 +210,32 @@ namespace VsMcpDebugger.Debugging
             string summary = verdict + " in " + elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "s: " +
                              errors.Count + " error(s), " + warnings.Count + " warning(s).";
             sb.AppendLine(summary);
-            foreach (string e in errors.Take(50))
+            // The first errors are the ones to fix (later ones are often follow-ups); warnings matter
+            // less while the build fails. The rest is one get_error_list call away.
+            const int maxErrors = 25;
+            int maxWarnings = errors.Count > 0 ? 5 : 15;
+            foreach (string e in errors.Take(maxErrors))
             {
                 sb.Append("  ").AppendLine(e.Trim());
             }
 
-            foreach (string w in warnings.Take(20))
+            if (errors.Count > maxErrors)
+            {
+                sb.AppendLine("  ... " + (errors.Count - maxErrors) + " more error(s) (get_error_list)");
+            }
+
+            foreach (string w in warnings.Take(maxWarnings))
             {
                 sb.Append("  ").AppendLine(w.Trim());
             }
 
-            if (includeTail && (failed || lines.Count <= 15))
+            if (warnings.Count > maxWarnings)
+            {
+                sb.AppendLine("  ... " + (warnings.Count - maxWarnings) + " more warning(s)");
+            }
+
+            // The log tail only helps when no diagnostic could be parsed (linker/CMake/ninja failures).
+            if (includeTail && (timedOutAfter > 0 || (failed && errors.Count == 0)))
             {
                 const int tail = 30;
                 sb.AppendLine("Build output (last " + Math.Min(tail, lines.Count) + " of " + lines.Count + " lines):");

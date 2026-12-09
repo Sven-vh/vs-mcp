@@ -7,14 +7,16 @@ EXAMPLE = Path(__file__).resolve().parent.parent / "example"
 
 SRC = str(EXAMPLE / "playground" / "main.cpp")
 BACKUP = str(EXAMPLE / "_main_backup.cpp")
+EXE = str(EXAMPLE / "out" / "build" / "x64-Debug" / "bin" / "playground.exe")
 
 sys.stdout.reconfigure(encoding="utf-8")
 shutil.copyfile(SRC, BACKUP)
 c = Client()
+c.call("debug_stop", {})
 try:
     text = open(SRC, encoding="utf-8").read()
     open(SRC, "w", encoding="utf-8").write(text.replace("int32_t total = 0;", "int32_t total = 0 // missing semicolon\n\tundefined_function();", 1))
-    for name, args in [("debug_start", {"mode": "run"}), ("get_error_list", {"errors_only": True, "max": 5})]:
+    for name, args in [("debug_start", {"exe": EXE, "build": True}), ("get_error_list", {"errors_only": True, "max": 5})]:
         err, out = c.call(name, args)
         print(f"=== {name}{'  [ERROR]' if err else ''}\n{out}\n")
 finally:

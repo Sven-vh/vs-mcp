@@ -1,7 +1,7 @@
 # Run the asserting scenarios against one VS instance with a given bridge.
 #   .\tests\run_all.ps1 -VsPid 1234 [-Bridge ..\artifacts\bridge\VsMcpBridge.exe] [-Out $env:TEMP\vsmcp_tests]
 param([Parameter(Mandatory)][int]$VsPid, [string]$Bridge = (Join-Path $PSScriptRoot '..\artifacts\bridge\VsMcpBridge.exe'),
-      [string]$Out = (Join-Path $env:TEMP 'vsmcp_tests'), [string[]]$Scenarios = @('fast', 'set_next', 'threads', 'bp_memory'))
+      [string]$Out = (Join-Path $env:TEMP 'vsmcp_tests'), [string[]]$Scenarios = @('fast', 'set_next', 'threads', 'bp_memory', 'polish'))
 $env:VSMCP_PID = "$VsPid"
 $env:VSMCP_BRIDGE = (Resolve-Path $Bridge).Path
 New-Item -ItemType Directory -Force -Path $Out | Out-Null

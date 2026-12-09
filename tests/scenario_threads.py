@@ -60,7 +60,7 @@ try:
     run(c, "evaluate_all_threads", {"expression": "id", "frame": "source"}, expect_error=False, expect="topmost frame with source")
     run(c, "evaluate_all_threads", {}, expect_error=True, expect="'expression' is required")
     run(c, "evaluate_all_threads", {"expression": "id", "frame": "bottom"}, expect_error=True, expect="'frame' must be")
-    run(c, "get_location", expect=["Thread: " + current, "main.cpp:58"])
+    run(c, "get_location", {"report": "full"}, expect=["Thread: " + current, "main.cpp:58"])
     run(c, "evaluate", {"expression": "acc"}, expect_error=False)                # still in worker's scope
 
     # Freeze / thaw a non-current thread.

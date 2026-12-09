@@ -11,15 +11,20 @@ namespace VsMcpBridge
     {
         public static readonly HashSet<string> LocalTools = new HashSet<string> { "vs_list_instances", "vs_select_instance", "get_console_output" };
 
-        private const string WaitDesc = "Wait for the debugger to break (breakpoint, step done, exception) or the program to end, then return the full state report. Default true.";
-        private const string TimeoutDesc = "Seconds to wait when wait=true (default: the user's setting, normally 20). On timeout the program keeps running; use wait_for_break to keep waiting.";
+        private const string WaitDesc = "Wait for the next break or program end and return the report (default true).";
+        private const string TimeoutDesc = "Max seconds to wait (default ~20); on timeout the program keeps running (wait_for_break).";
 
         public const string Instructions =
 @"Controls the Visual Studio 2022 debugger of a running VS instance (via the MCP Debugger extension).
-Typical flow: vs_status -> bp_add(file, line) -> debug_start(mode='run' | 'step_over') -> read the returned report (location, source, locals, call stack) -> step_over / step_into / step_out / debug_continue -> evaluate / watch_add / set_variable -> debug_stop.
-Execution tools (debug_start, debug_continue, step_*, run_to_line) wait until the debugger breaks or the program exits and return the state, so you do not need to poll.
-Program output: get_console_output (the console window if the program has one, otherwise automatically the Visual Studio Output window's Debug pane). Any Output pane: get_output(pane='Debug' | 'Build'). Build errors: build / get_error_list.
-A failed C++ assert shows an Abort/Retry/Ignore box; the report says so - answer with debuggee_dialog(action='click', button='Retry') to break at the assert.
+Flow: vs_status -> bp_add(file, line) -> debug_start -> read the report (location, source, locals, stack) -> step_over / step_into / step_out / debug_continue -> evaluate -> debug_stop.
+Execution tools wait until the debugger breaks or the program exits and return the state: no polling.
+Be economical, every call is a round trip:
+- batch(calls=[...]) runs several tools in one call (e.g. bp_add + debug_start + evaluate); it stops early at errors, exceptions, dialogs or program exit.
+- step_until(until='expr' | line=N, trace=['i','x']) steps with a one-line-per-step trace instead of many step_over + evaluate calls. evaluate(expressions=[...]) reads many values at once.
+- Many loop iterations: a tracepoint, bp_add(file, line, log_message='i={i} x={x}'), then debug_continue, then get_output(pane='Debug', contains=...) - all in one batch.
+- Reports are deltas: 'Locals changed (N unchanged, not shown)' and 'Call stack: unchanged' mean the rest is as in the previous report; report='full' shows everything.
+Program output: get_console_output (console window, else the Output window's Debug pane). Build errors: build / get_error_list.
+A failed C++ assert shows an Abort/Retry/Ignore box; the report says so - debuggee_dialog(action='click', button='Retry') breaks at the assert.
 Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is shared with the user: do not stop their session or remove their breakpoints unless asked.";
 
         /// <summary>Tools whose stop report can be shaped with 'report'.</summary>
@@ -35,7 +40,9 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
             "vs_status", "bp_add", "debug_start", "step_over", "step_into", "debug_continue", "evaluate", "batch",
         };
 
-        private const string ReportDesc = "Stop report detail: auto (default) = only what changed since the last report (changed locals/watches, call stack only when it changed); full = everything; brief = location + current line only.";
+        private const string TextDesc = "Instead of (or to correct) 'line': a code snippet of the target line, e.g. \"total += data[i]\" - the unique line containing it, or the match nearest to 'line'. Robust against shifted line numbers.";
+
+        private const string ReportDesc = "auto (default): only changes since the last report; full: everything; brief: location + line.";
 
         private static List<Dictionary<string, object>> _all;
 
@@ -91,7 +98,7 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
             yield return T("step_until", "Step repeatedly (F10/F11) until a condition becomes true or a line is reached, and return a compact trace of the path: one line per step with the line number, the function when it changes, and the 'trace' expressions whose values changed. " +
                                          "Replaces dozens of step_over + evaluate calls, e.g. step_until(until=\"total > 100\", trace=[\"i\", \"total\"]). Also stops at breakpoints, exceptions and program exit. Each step costs ~0.1-0.3 s: for thousands of iterations prefer a conditional breakpoint (bp_add condition) or a tracepoint (log_message).",
                 P("until", "string", "Stop when this expression is true (non-zero), re-evaluated after every step in the then-current frame."),
-                P("line", "integer", "Stop when this line is reached (in 'file', default the current file)."),
+                P("line", "integer", "Stop when this line is reached (in 'file', default the current file)."), P("text", "string", TextDesc),
                 P("file", "string", "File of 'line'."),
                 P("trace", "array", "Expressions to record at every step (only changes are printed).", items: new Dictionary<string, object> { ["type"] = "string" }),
                 P("step", "string", "over (default, stays in the current function and its callers) or into (also enters called functions).", new[] { "over", "into" }),
@@ -148,10 +155,10 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
                     P("wait", "boolean", WaitDesc), P("timeout_seconds", "integer", TimeoutDesc)),
                 T("run_to_line", "Run to a specific source line (Run To Cursor, Ctrl+F10). Works in break mode, or starts debugging when not debugging. If execution never reaches that line (e.g. it is already past it), the program runs on to the next breakpoint or exit.",
                     P("file", "string", "Source file: absolute, relative to the solution/folder, or a unique file name."),
-                    P("line", "integer", "1-based line number."),
-                    P("wait", "boolean", WaitDesc), P("timeout_seconds", "integer", TimeoutDesc), Req("file", "line")),
+                    P("line", "integer", "1-based line number."), P("text", "string", TextDesc),
+                    P("wait", "boolean", WaitDesc), P("timeout_seconds", "integer", TimeoutDesc), Req("file")),
                 T("set_next_statement", "Move the execution point (drag the yellow arrow, Set Next Statement Ctrl+Shift+F10) to another line of the current function without executing anything: go back to re-run code, or jump ahead to skip it. Give 'line' or 'offset'. Requires break mode and the top frame selected. Moves into another function or onto a function's opening line (prologue) are refused and undone, because they corrupt the stack. The report says the line actually reached (a line without code snaps to the nearest statement) and which lines will re-run or be skipped. Variables keep their current values: going back does not undo side effects, and skipping an initialization leaves the variable uninitialized.",
-                    P("line", "integer", "1-based target line (absolute)."),
+                    P("line", "integer", "1-based target line (absolute)."), P("text", "string", TextDesc),
                     P("offset", "integer", "Instead of line: lines relative to the current one, e.g. -2 = two lines back, 3 = skip three lines."),
                     P("file", "string", "Source file of 'line' (default: the current frame's file). Only for functions whose code spans files."),
                     P("allow_unsafe", "boolean", "Keep a move that leaves the current function or breaks the call stack instead of undoing it (default false; expert use).")),
@@ -159,21 +166,21 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
                     P("timeout_seconds", "integer", TimeoutDesc)),
                 T("get_location", "Full state report: break reason, file:line, function, thread, source around the line, call stack top, locals, watches, new debug output."),
 
-                T("bp_add", "Add a breakpoint at file+line (or on a function), or a data breakpoint (data=..., breaks when that memory changes). Supports conditions, hit counts, tracepoints (log_message), thread/process filters and groups. Replaces an existing breakpoint on the same line. File/function breakpoints can be set before debugging starts.",
+                T("bp_add", "Add a breakpoint at file+line (or text), on a function, or a data breakpoint (data=..., breaks when that memory changes). Conditions, hit counts, tracepoints (log_message), thread filters, groups. Replaces a breakpoint on the same line; can be set before debugging starts.",
                     P("file", "string", "Source file: absolute, relative to the solution/folder, or a unique file name."),
-                    P("line", "integer", "1-based line number."),
-                    P("function", "string", "Function name instead of file+line, e.g. sumArray or MyClass::Update. Stops at the opening brace, where C++ arguments may not be initialized yet: put conditions on arguments on a file+line breakpoint at the first statement instead."),
-                    P("condition", "string", "Condition expression in the program's language, e.g. i == 3. Native code: $TID == 1234 limits it to one thread."),
+                    P("line", "integer", "1-based line number."), P("text", "string", TextDesc),
+                    P("function", "string", "Function name instead of file+line, e.g. sumArray or MyClass::Update. Stops at the opening brace, where C++ arguments are not stored yet: put argument conditions on the first statement's line instead."),
+                    P("condition", "string", "Expression in the program's language, e.g. i == 3 (native: $TID == 1234 = one thread)."),
                     P("condition_type", "string", "when_true (default) or when_changed.", new[] { "when_true", "when_changed" }),
                     P("hit_count", "integer", "Break only on this hit count."),
                     P("hit_count_type", "string", "equal (default), greater_or_equal, multiple.", new[] { "equal", "greater_or_equal", "multiple" }),
-                    P("log_message", "string", "Make it a tracepoint: message written to the Debug output, e.g. \"i={i} total={total}\"."),
+                    P("log_message", "string", "Tracepoint: log this to the Debug output instead of stopping, e.g. \"i={i} total={total}\"; read with get_output(pane=Debug)."),
                     P("continue_execution", "boolean", "For tracepoints: keep running after logging (default true)."),
                     P("enabled", "boolean", "Default true."),
-                    P("group", "string", "Put the breakpoint in a named group (e.g. \"physics\"), shown by bp_list; bp_set_enabled/bp_remove/bp_list(group=...) then act on the whole group at once."),
-                    P("data", "string", "Data breakpoint instead of file/line/function: break right after the program changes this memory. A variable or member (p.x, watched at its address), an address expression (&inv.spawn, ptr) or an address (0x...). Native C/C++ only; must be set in break mode with the variable in scope; removed when debugging ends; at most 4 at a time (hardware). Find who overwrites a value."),
+                    P("group", "string", "Named group (e.g. \"physics\"): bp_set_enabled / bp_remove / bp_list(group=...) act on all of it."),
+                    P("data", "string", "Data breakpoint: break right after this memory changes (who overwrites it?). A variable/member (p.x), address expression (&obj, ptr) or 0x... Native C/C++, set in break mode with it in scope, max 4, removed when debugging ends."),
                     P("data_size", "integer", "Bytes watched by a data breakpoint: 1, 2, 4 or 8 (default: the size of the expression's type, at most 8)."),
-                    P("filter", "string", "Only break in matching threads/processes (Visual Studio's breakpoint Filter): e.g. \"ThreadId = 1234\", \"ThreadName = worker\", \"ProcessId = 99\", \"ProcessName = game.exe\"; combine with &, ||, !. Thread ids from get_threads.")),
+                    P("filter", "string", "Only these threads/processes: \"ThreadId = 1234\", \"ThreadName = worker\", \"ProcessName = game.exe\"; combine with &, ||, !.")),
                 T("bp_remove", "Remove breakpoint(s) by id (from bp_list), file(+line), function, group, or all=true.",
                     P("id", "integer", "1-based id from bp_list (ids shift after removal)."),
                     P("file", "string", "Source file."), P("line", "integer", "Line (omit to remove all in file)."),

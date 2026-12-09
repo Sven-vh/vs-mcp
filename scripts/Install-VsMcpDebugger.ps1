@@ -87,16 +87,17 @@ if ($VsixPath) {
 } else {
     Write-Step "Downloading the latest release of $Repo"
     $vsix = Join-Path $temp 'VsMcpDebugger.vsix'
-    if (Get-Command gh -ErrorAction SilentlyContinue) {
-        # gh works for private repositories too (uses the user's GitHub login).
-        & gh release download --repo $Repo --pattern 'VsMcpDebugger.vsix' --dir $temp --clobber
-        if ($LASTEXITCODE -ne 0) { throw "gh release download failed. Is 'gh auth login' done and do you have access to $Repo?" }
-    } else {
-        $url = "https://github.com/$Repo/releases/latest/download/VsMcpDebugger.vsix"
-        try {
-            Invoke-WebRequest -Uri $url -OutFile $vsix -UseBasicParsing
-        } catch {
-            throw "Download failed ($url): $($_.Exception.Message). For a private repository install the GitHub CLI (gh) and run 'gh auth login', or download the .vsix by hand and pass -VsixPath."
+    $url = "https://github.com/$Repo/releases/latest/download/VsMcpDebugger.vsix"
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $vsix -UseBasicParsing
+    } catch {
+        $downloadError = $_.Exception.Message
+        # A private fork: the GitHub CLI can download with the user's GitHub login.
+        if (Get-Command gh -ErrorAction SilentlyContinue) {
+            & gh release download --repo $Repo --pattern 'VsMcpDebugger.vsix' --dir $temp --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Download failed (${url}: $downloadError), and 'gh release download' failed too. Download the .vsix from https://github.com/$Repo/releases/latest by hand and pass -VsixPath." }
+        } else {
+            throw "Download failed ($url): $downloadError. Download the .vsix from https://github.com/$Repo/releases/latest by hand and pass -VsixPath."
         }
     }
     Write-Ok $vsix

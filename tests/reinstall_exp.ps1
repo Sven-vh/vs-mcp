@@ -18,7 +18,8 @@ if (-not $NoLaunch) {
     # Discovery files of killed instances linger (the bridge skips them); clear them so the wait below is accurate.
     Get-ChildItem (Join-Path $env:LOCALAPPDATA 'VsMcpDebugger\instances') -Filter *.json -ErrorAction SilentlyContinue |
         Where-Object { -not (Get-Process -Id ([int]$_.BaseName) -ErrorAction SilentlyContinue) } | Remove-Item -ErrorAction SilentlyContinue
-    Start-Process 'C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\devenv.exe' -ArgumentList @('/rootSuffix', 'Exp', $Open)
+    $vsRoot = & (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe') -latest -products * -version '[17.0,18.0)' -property installationPath
+    Start-Process (Join-Path $vsRoot 'Common7\IDE\devenv.exe') -ArgumentList @('/rootSuffix', 'Exp', $Open)
     $dir = Join-Path $env:LOCALAPPDATA 'VsMcpDebugger\instances'
     for ($i = 0; $i -lt 90; $i++) {
         $new = Get-ChildItem $dir -Filter *.json -ErrorAction SilentlyContinue | Where-Object { (Get-Content $_.FullName -Raw) -match '"rootSuffix": "Exp"' }

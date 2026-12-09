@@ -169,17 +169,15 @@ instance, extracts the bridge, registers the MCP server (user scope) and install
 idempotent; re-run it to update.
 
 ```powershell
-# The repository is private for now: use the GitHub CLI (it uses the user's GitHub login).
-gh release download --repo Sven-vh/VsMcpDebugger --pattern Install-VsMcpDebugger.ps1 --dir $env:TEMP --clobber
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\Install-VsMcpDebugger.ps1"            # add -SkipVsix if VS must stay open
-
-# Once the repository is public, no gh needed:
-# & ([scriptblock]::Create((Invoke-RestMethod https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/Install-VsMcpDebugger.ps1)))
+$installer = "$env:TEMP\Install-VsMcpDebugger.ps1"
+Invoke-WebRequest https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/Install-VsMcpDebugger.ps1 -OutFile $installer -UseBasicParsing
+powershell -ExecutionPolicy Bypass -File $installer            # add -SkipVsix if VS must stay open
 ```
 
 Installer switches: `-VsixPath <file>` (use a local .vsix), `-SkipVsix`, `-SkipClaude`, `-Uninstall`,
-`-Repo owner/name`. If `gh` is missing or not logged in: ask the user to run `gh auth login`, or to
-download the .vsix from the releases page and pass `-VsixPath`.
+`-Repo owner/name`. If the download is blocked (proxy, firewall), download the .vsix from the
+[releases page](https://github.com/Sven-vh/VsMcpDebugger/releases/latest) by hand and pass `-VsixPath`;
+for a private fork, a logged-in GitHub CLI (`gh auth login`) is used as a fallback.
 
 <details>
 <summary>Manual installation (what the script does)</summary>
@@ -326,3 +324,8 @@ scripts/                     Install-VsMcpDebugger.ps1 (also attached to every r
 example/                     arena (the video) + health_demo + playground test programs (CMake)
 docs/media/                  demo video, GIF, screenshots
 ```
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 Sven van Huessen. Visual Studio is a trademark of Microsoft; Claude and Claude Code
+are trademarks of Anthropic. This is an independent project, not affiliated with either.

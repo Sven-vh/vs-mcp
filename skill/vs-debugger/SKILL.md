@@ -27,7 +27,7 @@ added when done (`bp_remove` by id/file:line, `watch_remove all=true`).
    instance whose folder contains the current working directory.
 4. Not installed / tools missing (no `mcp__vs-debugger__*`)? Follow "For AI agents > Installing it for your
    user" in the README at https://github.com/Sven-vh/VsMcpDebugger - in short: ask the user to close Visual Studio, then
-   `gh release download --repo Sven-vh/VsMcpDebugger --pattern Install-VsMcpDebugger.ps1 --dir $env:TEMP --clobber` and
+   `Invoke-WebRequest https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/Install-VsMcpDebugger.ps1 -OutFile $env:TEMP\Install-VsMcpDebugger.ps1 -UseBasicParsing` and
    `powershell -ExecutionPolicy Bypass -File $env:TEMP\Install-VsMcpDebugger.ps1` (`-SkipVsix` keeps VS open).
    Registered but tools missing: start a new Claude Code session or `/mcp`; check `claude mcp get vs-debugger`.
 

@@ -43,6 +43,7 @@ step_over / step_into / step_out (count=N)   |   debug_continue   |   run_to_lin
 set_next_statement(offset=-3) / (line=60)   # drag the yellow arrow: re-run or skip code, nothing executes
 get_locals(depth=1) / evaluate("p.x * 2") / watch_add(["total", "data[i]"]) / set_variable("total", "0")
 get_callstack -> select_frame(index) to inspect a caller's locals; get_threads -> select_thread(id)
+bp_add(data="p.x") (who changes it?) / read_memory("buf", size=64) / exception_settings(action="set", ...)
 debug_stop                     # when finished; then remove your breakpoints/watches
 ```
 
@@ -86,6 +87,23 @@ change) and returns the full state, so no polling is needed. On timeout the prog
   first statement for conditions.
 - **Tracepoints**: `bp_add(file, line, log_message="i={i} total={total}")` logs to the Debug pane without
   stopping.
+- **Breakpoint groups**: `bp_add(..., group="physics")`, then `bp_set_enabled(group="physics", enabled=false)`,
+  `bp_list(group="physics")`, `bp_remove(group="physics")` act on the whole set at once.
+- **Thread/process filter**: `bp_add(file, line, filter="ThreadId = 1234")` (also `ThreadName = worker`,
+  `ProcessId = 99`; ids from `get_threads`). Native alternative: `condition="$TID == 1234"`.
+- **Data breakpoints** (who overwrites this value?): while paused with the variable in scope,
+  `bp_add(data="p.x")` (or `data="&inv.spawn"`, `data="0x..."`, `data_size=1|2|4|8`; default = the type's
+  size, at most 8), then `debug_continue`: it breaks right after the write. Native C/C++ only, at most 4
+  (hardware), gone when debugging ends.
+- **Raw memory**: `read_memory(address="numbers", size=64)` hex dump (`format="i32"|"f32"|"u64"|"ascii"|"utf16"|...`);
+  a pointer/array is read where it points, other variables at their own address, `0x...` as is.
+  `write_memory(address="&p.x", bytes="2a 00 00 00")` (little-endian) writes and reads back.
+- **Break on a thrown exception** (even if caught): `exception_settings(action="set", name="std::runtime_error",
+  break_when_thrown=true)` (added to the list if missing) or `name="C++ Exceptions"` for every listed one;
+  then `debug_continue` stops at the throw. `exception_settings()` lists groups, `group=`/`name=` filter.
+  Set it back to false when done - the setting is the user's.
+- **Edit and Continue**: while paused, edit + save the source, `apply_code_changes()`, then step/continue.
+  Needs a Debug build with /ZI (C++) and Hot Reload enabled; errors/rude edits are reported.
 - `step_over`/`step_into` require break mode (they do not silently start a new session); start with
   `debug_start(mode="step_over")`.
 - `run_to_line` to a line that never executes runs on to the next breakpoint or program exit.
@@ -112,7 +130,9 @@ Session: `vs_status`, `vs_list_instances`, `vs_select_instance`, `get_events`.
 Build: `build`, `get_error_list`.
 Execution: `debug_start`, `debug_attach`, `debug_stop`, `debug_restart`, `debug_break`, `debug_continue`,
 `step_over`, `step_into`, `step_out`, `run_to_line`, `set_next_statement`, `wait_for_break`, `get_location`.
-Breakpoints: `bp_add`, `bp_remove`, `bp_set_enabled`, `bp_list`.
+Breakpoints: `bp_add` (also groups, filters, data breakpoints), `bp_remove`, `bp_set_enabled`, `bp_list`,
+`exception_settings`.
 Inspection: `get_callstack`, `select_frame`, `get_threads`, `select_thread`, `get_locals`, `evaluate`,
-`set_variable`, `watch_add`, `watch_remove`, `watch_list`.
+`set_variable`, `watch_add`, `watch_remove`, `watch_list`. Memory: `read_memory`, `write_memory`.
+Edit and Continue: `apply_code_changes`.
 Output: `get_output`, `get_console_output`. Dialogs: `debuggee_dialog`. Escape hatch: `vs_execute_command`.

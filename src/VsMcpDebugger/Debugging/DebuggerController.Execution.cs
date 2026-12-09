@@ -586,6 +586,16 @@ namespace VsMcpDebugger.Debugging
                 }
             }
 
+            if (kind == "out" && result != null && !result.IsError && result.Text.StartsWith("STATE", StringComparison.Ordinal))
+            {
+                await _jtf.SwitchToMainThreadAsync();
+                string returned = Dbg.CurrentMode == dbgDebugMode.dbgBreakMode ? ReturnValueLine() : null;
+                if (returned != null)
+                {
+                    result = ToolResult.Ok(returned + "\n" + result.Text);
+                }
+            }
+
             if (count > 1 && result != null && !result.IsError && result.Text.StartsWith("STATE", StringComparison.Ordinal))
             {
                 return ToolResult.Ok("(" + count + " steps)\n" + result.Text);

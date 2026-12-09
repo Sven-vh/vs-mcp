@@ -131,6 +131,8 @@ namespace VsMcpBridge
                         return Text(_vs.Select(args.GetInt("pid") ?? throw new BridgeException("'pid' is required.")), false);
                     case "get_console_output":
                         return await ConsoleOutputAsync(args);
+                    case "batch":
+                        return await BatchAsync(args);
                 }
 
                 if (!Tools.All().Any(t => (string)t["name"] == name))
@@ -151,6 +153,127 @@ namespace VsMcpBridge
             }
         }
 
+        /// <summary>
+        /// Several tool calls in one round trip. Execution steps before the last report briefly; the
+        /// batch stops at an error or when execution needs attention, then appends the full state.
+        /// </summary>
+        private async Task<Dictionary<string, object>> BatchAsync(Dictionary<string, object> args)
+        {
+            object[] calls = args.Get("calls") as object[];
+            if (calls == null || calls.Length == 0)
+            {
+                return Text("'calls' is required, e.g. [{\"tool\": \"bp_add\", \"args\": {\"file\": \"main.cpp\", \"line\": 48}}, {\"tool\": \"debug_start\"}].", true);
+            }
+
+            bool stopOnError = !(args.Get("stop_on_error") is bool b) || b;
+            var sb = new StringBuilder();
+            string stopReason = null;
+            bool lastWasBrief = false;
+            bool failed = false;
+            int done = 0;
+            for (int i = 0; i < calls.Length; i++)
+            {
+                var call = calls[i] as Dictionary<string, object>;
+                string tool = call?.GetString("tool") ?? call?.GetString("name");
+                if (string.IsNullOrEmpty(tool))
+                {
+                    sb.AppendLine("[" + (i + 1) + "] ERROR: each call needs \"tool\" (and optional \"args\").");
+                    failed = true;
+                    stopReason = "invalid call";
+                    break;
+                }
+
+                var given = (call.Get("args") ?? call.Get("arguments")) as Dictionary<string, object>;
+                var callArgs = given == null ? new Dictionary<string, object>() : new Dictionary<string, object>(given);
+                bool last = i == calls.Length - 1;
+                bool brief = false;
+                if (!last && Tools.HasReport(tool) && !callArgs.ContainsKey("report"))
+                {
+                    callArgs["report"] = "brief";
+                    brief = true;
+                }
+
+                Dictionary<string, object> result = tool == "batch"
+                    ? Text("batch cannot be nested.", true)
+                    : await CallToolAsync(new Dictionary<string, object> { ["name"] = tool, ["arguments"] = callArgs });
+                string text = ResultText(result);
+                bool isError = result.Get("isError") is bool e && e;
+                done++;
+                lastWasBrief = brief || callArgs.GetString("report") == "brief";
+                sb.Append('[').Append(i + 1).Append("] ").Append(tool).AppendLine(isError ? " -> ERROR" : "");
+                sb.AppendLine(text.Trim());
+
+                if (isError && stopOnError)
+                {
+                    failed = true;
+                    stopReason = "step " + (i + 1) + " failed";
+                    break;
+                }
+
+                string attention = Tools.HasReport(tool) ? NeedsAttention(text) : null;
+                if (attention != null && !last)
+                {
+                    stopReason = attention;
+                    break;
+                }
+            }
+
+            if (done < calls.Length)
+            {
+                var skipped = new List<string>();
+                for (int i = done; i < calls.Length; i++)
+                {
+                    skipped.Add((calls[i] as Dictionary<string, object>)?.GetString("tool") ?? "?");
+                }
+
+                sb.AppendLine("BATCH STOPPED after " + done + " of " + calls.Length + " steps (" + stopReason + "). Not run: " + string.Join(", ", skipped) + ".");
+                if (lastWasBrief)
+                {
+                    Dictionary<string, object> state = await CallToolAsync(new Dictionary<string, object> { ["name"] = "get_location", ["arguments"] = new Dictionary<string, object>() });
+                    sb.AppendLine("Current state:").AppendLine(ResultText(state).Trim());
+                }
+            }
+
+            return Text(sb.ToString().TrimEnd(), failed);
+        }
+
+        private static string ResultText(Dictionary<string, object> result)
+        {
+            var content = result.Get("content") as object[];
+            return content != null && content.Length > 0 && content[0] is Dictionary<string, object> c ? c.GetString("text") ?? "" : "";
+        }
+
+        /// <summary>Why the rest of a batch should not run blindly after this execution result, or null.</summary>
+        private static string NeedsAttention(string text)
+        {
+            if (text.Contains("BLOCKED:"))
+            {
+                return "Visual Studio is showing a dialog";
+            }
+
+            if (text.Contains("debuggee is showing a dialog"))
+            {
+                return "the program is showing a dialog";
+            }
+
+            if (text.Contains("BREAK (exception thrown)") || text.Contains("BREAK (unhandled exception)"))
+            {
+                return "an exception stopped the program";
+            }
+
+            if (text.Contains("No break within"))
+            {
+                return "timed out while the program kept running";
+            }
+
+            if (text.Contains("STATE: NOT DEBUGGING"))
+            {
+                return "the program is no longer being debugged";
+            }
+
+            return null;
+        }
+
         private static TimeSpan TimeoutFor(string name, Dictionary<string, object> args)
         {
             int seconds = args.GetInt("timeout_seconds") ?? (name == "build" || name == "debug_start" || name == "run_to_line" ? 600 : 30);
@@ -160,7 +283,7 @@ namespace VsMcpBridge
                 seconds += 600;
             }
 
-            int count = Math.Max(1, args.GetInt("count") ?? 1);
+            int count = Math.Max(1, args.GetInt("count") ?? (name == "step_until" ? Math.Min(args.GetInt("max_steps") ?? 200, 5000) : 1));
             return TimeSpan.FromSeconds(Math.Min(seconds * (double)count + 60, 24 * 3600));
         }
 

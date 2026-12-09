@@ -22,7 +22,84 @@ Program output: get_console_output (the console window if the program has one, o
 A failed C++ assert shows an Abort/Retry/Ignore box; the report says so - answer with debuggee_dialog(action='click', button='Retry') to break at the assert.
 Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is shared with the user: do not stop their session or remove their breakpoints unless asked.";
 
+        /// <summary>Tools whose stop report can be shaped with 'report'.</summary>
+        private static readonly HashSet<string> ReportTools = new HashSet<string>
+        {
+            "debug_start", "debug_restart", "debug_continue", "step_over", "step_into", "step_out", "run_to_line",
+            "wait_for_break", "get_location", "debuggee_dialog", "debug_break", "step_until",
+        };
+
+        /// <summary>Loaded up front by Claude Code even with tool search on (saves a search round trip on first use).</summary>
+        private static readonly HashSet<string> AlwaysLoad = new HashSet<string>
+        {
+            "vs_status", "bp_add", "debug_start", "step_over", "step_into", "debug_continue", "evaluate", "batch",
+        };
+
+        private const string ReportDesc = "Stop report detail: auto (default) = only what changed since the last report (changed locals/watches, call stack only when it changed); full = everything; brief = location + current line only.";
+
+        private static List<Dictionary<string, object>> _all;
+
         public static List<Dictionary<string, object>> All()
+        {
+            if (_all != null)
+            {
+                return _all;
+            }
+
+            List<Dictionary<string, object>> tools = Defined();
+            tools.AddRange(Extra());
+            foreach (Dictionary<string, object> tool in tools)
+            {
+                string name = (string)tool["name"];
+                var props = (Dictionary<string, object>)((Dictionary<string, object>)tool["inputSchema"])["properties"];
+                if (ReportTools.Contains(name) && !props.ContainsKey("report"))
+                {
+                    KeyValuePair<string, object> report = P("report", "string", ReportDesc, new[] { "auto", "full", "brief" });
+                    props[report.Key] = report.Value;
+                }
+
+                if (AlwaysLoad.Contains(name))
+                {
+                    tool["_meta"] = new Dictionary<string, object> { ["anthropic/alwaysLoad"] = true };
+                }
+            }
+
+            return _all = tools;
+        }
+
+        public static bool HasReport(string tool) => ReportTools.Contains(tool);
+
+        /// <summary>Agent-efficiency tools (batching, stepping with a trace).</summary>
+        private static IEnumerable<Dictionary<string, object>> Extra()
+        {
+            var callItem = new Dictionary<string, object>
+            {
+                ["type"] = "object",
+                ["properties"] = new Dictionary<string, object>
+                {
+                    ["tool"] = new Dictionary<string, object> { ["type"] = "string", ["description"] = "Tool name, e.g. bp_add, step_over, evaluate." },
+                    ["args"] = new Dictionary<string, object> { ["type"] = "object", ["description"] = "That tool's arguments." },
+                },
+                ["required"] = new[] { "tool" },
+            };
+            yield return T("batch", "Run several vs-debugger tools in ONE call, in order - use it whenever you already know the next few steps (set breakpoints + start, step + evaluate, stop + clean up). " +
+                                    "Execution steps before the last return a brief report (location + line); the last returns the normal report. Stops early at an error (stop_on_error) or when execution needs attention " +
+                                    "(exception, dialog, program exit, timeout) and then appends the current state. Example calls: [{\"tool\":\"bp_add\",\"args\":{\"file\":\"main.cpp\",\"line\":48}},{\"tool\":\"debug_start\"},{\"tool\":\"evaluate\",\"args\":{\"expressions\":[\"i\",\"total\"]}}]",
+                P("calls", "array", "Steps: objects {\"tool\": name, \"args\": {...}}.", items: callItem),
+                P("stop_on_error", "boolean", "Stop at the first failing step (default true)."), Req("calls"));
+
+            yield return T("step_until", "Step repeatedly (F10/F11) until a condition becomes true or a line is reached, and return a compact trace of the path: one line per step with the line number, the function when it changes, and the 'trace' expressions whose values changed. " +
+                                         "Replaces dozens of step_over + evaluate calls, e.g. step_until(until=\"total > 100\", trace=[\"i\", \"total\"]). Also stops at breakpoints, exceptions and program exit. Each step costs ~0.1-0.3 s: for thousands of iterations prefer a conditional breakpoint (bp_add condition) or a tracepoint (log_message).",
+                P("until", "string", "Stop when this expression is true (non-zero), re-evaluated after every step in the then-current frame."),
+                P("line", "integer", "Stop when this line is reached (in 'file', default the current file)."),
+                P("file", "string", "File of 'line'."),
+                P("trace", "array", "Expressions to record at every step (only changes are printed).", items: new Dictionary<string, object> { ["type"] = "string" }),
+                P("step", "string", "over (default, stays in the current function and its callers) or into (also enters called functions).", new[] { "over", "into" }),
+                P("max_steps", "integer", "Safety limit (default 200, max 5000)."),
+                P("timeout_seconds", "integer", "Max seconds per single step."));
+        }
+
+        private static List<Dictionary<string, object>> Defined()
         {
             return new List<Dictionary<string, object>>
             {
@@ -112,9 +189,10 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
                 T("get_locals", "Locals and arguments of the selected frame, with values and types; structs/arrays/containers expanded to depth.",
                     P("depth", "integer", "Expansion depth (default: setting, normally 1; 0 = top level only)."),
                     P("filter", "string", "Only names containing this text.")),
-                T("evaluate", "Evaluate an expression in the selected frame (like QuickWatch), e.g. p.x * 2, numbers[2], *pp, vec.size(), arr,10 (C++ format specifiers work). Function calls in the expression run in the debuggee.",
+                T("evaluate", "Evaluate one or more expressions in the selected frame (like QuickWatch), e.g. p.x * 2, numbers[2], *pp, vec.size(), arr,10 (C++ format specifiers work). Pass 'expressions' to read many values in one call. Function calls in the expression run in the debuggee.",
                     P("expression", "string", "Expression in the program's language."),
-                    P("depth", "integer", "Expansion depth for structured results."), Req("expression")),
+                    P("expressions", "array", "Several expressions at once, e.g. [\"i\", \"total\", \"data[i]\"] (instead of expression).", items: new Dictionary<string, object> { ["type"] = "string" }),
+                    P("depth", "integer", "Expansion depth for structured results.")),
                 T("set_variable", "Assign a new value to a variable/member/element in the selected frame (like editing a value in Locals/Watch).",
                     P("expression", "string", "Assignable expression, e.g. p.x or numbers[2]."),
                     P("value", "string", "New value as an expression, e.g. 42 or -1 or 'a'."), Req("expression", "value")),

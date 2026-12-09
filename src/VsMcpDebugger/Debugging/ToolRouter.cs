@@ -56,7 +56,9 @@ namespace VsMcpDebugger.Debugging
                 ["step_out"] = (Permission.Execution, a => _dbg.StepAsync("out", Int(a, "count") ?? 1, Wait(a), Timeout(a))),
                 ["run_to_line"] = (Permission.Execution, a => _dbg.RunToLineAsync(Str(a, "file"), RequiredInt(a, "line"), Wait(a), Timeout(a))),
                 ["set_next_statement"] = (Permission.ModifyState, a => _dbg.SetNextStatementAsync(Str(a, "file"), Int(a, "line"), Int(a, "offset"), Bool(a, "allow_unsafe") ?? false)),
-                ["wait_for_break"] = (Permission.None, a => _dbg.WaitForBreakAsync(Timeout(a))),
+                ["step_until"] = (Permission.Execution, a => _dbg.StepUntilAsync(Str(a, "step"), Str(a, "until"), Str(a, "file"), Int(a, "line"),
+                    StrList(a, "trace", "trace_expression").ToList(), Int(a, "max_steps") ?? 200, Timeout(a))),
+                ["wait_for_break"] =(Permission.None, a => _dbg.WaitForBreakAsync(Timeout(a))),
                 ["get_location"] = (Permission.None, a => LocationAsync()),
 
                 ["bp_add"] = (Permission.Breakpoints, a => _dbg.AddBreakpointAsync(
@@ -71,7 +73,7 @@ namespace VsMcpDebugger.Debugging
                 ["get_threads"] = (Permission.None, a => _dbg.GetThreadsAsync()),
                 ["select_thread"] = (Permission.None, a => _dbg.SelectThreadAsync(RequiredInt(a, "thread_id"))),
                 ["get_locals"] = (Permission.None, a => _dbg.GetLocalsAsync(Int(a, "depth"), Str(a, "filter"))),
-                ["evaluate"] = (Permission.None, a => _dbg.EvaluateAsync(Str(a, "expression"), Int(a, "depth"))),
+                ["evaluate"] = (Permission.None, a => _dbg.EvaluateAsync(StrList(a, "expressions", "expression").ToList(), Int(a, "depth"))),
                 ["set_variable"] = (Permission.ModifyState, a => _dbg.SetVariableAsync(Str(a, "expression"), Str(a, "value"))),
 
                 ["watch_add"] = (Permission.None, a => _dbg.AddWatchesAsync(StrList(a, "expressions", "expression"))),
@@ -103,6 +105,7 @@ namespace VsMcpDebugger.Debugging
             {
                 try
                 {
+                    _dbg.RequestedReport = DebuggerController.ParseReportMode(Str(args, "report"));
                     result = await route.run(args);
                 }
                 catch (ToolException ex)
@@ -116,6 +119,10 @@ namespace VsMcpDebugger.Debugging
                 catch (Exception ex)
                 {
                     result = ToolResult.Error(ex.GetType().Name + ": " + ex.Message);
+                }
+                finally
+                {
+                    _dbg.RequestedReport = ReportMode.Auto;
                 }
             }
 

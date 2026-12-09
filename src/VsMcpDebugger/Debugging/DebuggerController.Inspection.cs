@@ -397,20 +397,31 @@ namespace VsMcpDebugger.Debugging
             }
         }
 
-        internal async Task<ToolResult> EvaluateAsync(string expression, int? depth)
+        internal async Task<ToolResult> EvaluateAsync(IList<string> expressions, int? depth)
         {
             await _jtf.SwitchToMainThreadAsync();
             RequireMode(dbgDebugMode.dbgBreakMode, "evaluate");
-            if (string.IsNullOrWhiteSpace(expression))
+            List<string> list = expressions.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+            if (list.Count == 0)
             {
-                return ToolResult.Error("'expression' is required.");
+                return ToolResult.Error("'expression' (or 'expressions': [...]) is required.");
             }
 
-            Expression e = Dbg.GetExpression(expression, true, McpSettings.Current.EvaluationTimeoutMs);
             var sb = new StringBuilder();
-            AppendExpression(sb, e, depth ?? McpSettings.Current.DefaultExpandDepth, "", expression);
-            bool valid = SafeGet(() => e.IsValidValue);
-            return valid ? ToolResult.Ok(sb.ToString().TrimEnd()) : ToolResult.Error(sb.ToString().TrimEnd());
+            int failed = 0;
+            foreach (string expression in list)
+            {
+                Expression e = Dbg.GetExpression(expression, true, McpSettings.Current.EvaluationTimeoutMs);
+                AppendExpression(sb, e, depth ?? McpSettings.Current.DefaultExpandDepth, "", expression);
+                if (!SafeGet(() => e.IsValidValue))
+                {
+                    failed++;
+                }
+            }
+
+            // One expression: an invalid one is an error. Several: report each, error only if all failed.
+            bool error = failed == list.Count;
+            return error ? ToolResult.Error(sb.ToString().TrimEnd()) : ToolResult.Ok(sb.ToString().TrimEnd());
         }
 
         internal async Task<ToolResult> SetVariableAsync(string expression, string value)

@@ -386,11 +386,12 @@ namespace VsMcpDebugger.Debugging
             dbgEventReason reason = dbg.LastBreakReason;
             sb.AppendLine("STATE: BREAK (" + ReasonText(reason) + ")" + DebuggeeSuffix());
 
+            ReportMode report = full ? RequestedReport : ReportMode.Brief;
             StackFrame frame = dbg.CurrentStackFrame;
             var frame2 = frame as StackFrame2;
             string file = SafeGet(() => frame2?.FileName) ?? "";
             int line = (int)(SafeGet(() => frame2?.LineNumber) ?? 0);
-            sb.AppendLine("Location: " + DescribeFrame(frame));
+            sb.AppendLine("Location: " + (report == ReportMode.Full ? DescribeFrame(frame) : FrameText(frame)));
 
             EnvDTE.Thread thread = SafeGet(() => dbg.CurrentThread);
             if (thread != null)
@@ -404,7 +405,8 @@ namespace VsMcpDebugger.Debugging
                 Breakpoint bp = SafeGet(() => dbg.BreakpointLastHit);
                 if (bp != null)
                 {
-                    sb.AppendLine("Breakpoint: " + DescribeBreakpoint(bp));
+                    string described = DescribeBreakpoint(bp);
+                    sb.AppendLine("Breakpoint: " + (report == ReportMode.Full ? described : ShortenPaths(described)));
                 }
             }
 
@@ -430,26 +432,61 @@ namespace VsMcpDebugger.Debugging
 
             if (file.Length > 0 && line > 0)
             {
-                AppendSource(sb, file, line, s.SourceContextLines);
+                AppendSource(sb, file, line, full && report == ReportMode.Brief ? 0 : s.SourceContextLines);
             }
             else
             {
                 sb.AppendLine("(No source for this frame. Use get_callstack / select_frame to move to a frame with source, or step_out.)");
             }
 
-            if (full && s.IncludeCallStackOnStop)
+            if (full && report == ReportMode.Full)
             {
-                AppendCallStack(sb, 6, header: "Call stack (top):");
-            }
+                // The agent sees everything now: that is the baseline for the next delta report.
+                string stackKey = StackKey(thread, frame);
+                _baseStackKey = s.IncludeCallStackOnStop ? stackKey : null;
+                if (s.IncludeLocalsOnStop)
+                {
+                    AppendSmartLocals(new StringBuilder(), frame, stackKey, s.StopReportDepth, delta: false);
+                }
 
-            if (full && s.IncludeLocalsOnStop)
-            {
-                AppendLocals(sb, frame, s.StopReportDepth, filter: null);
-            }
+                if (s.IncludeWatchesOnStop)
+                {
+                    AppendSmartWatches(new StringBuilder(), s.StopReportDepth, delta: false);
+                }
 
-            if (full && s.IncludeWatchesOnStop && Watches.Length > 0)
+                if (s.IncludeCallStackOnStop)
+                {
+                    AppendCallStack(sb, 6, header: "Call stack (top):");
+                }
+
+                if (s.IncludeLocalsOnStop)
+                {
+                    AppendLocals(sb, frame, s.StopReportDepth, filter: null);
+                }
+
+                if (s.IncludeWatchesOnStop && Watches.Length > 0)
+                {
+                    AppendWatches(sb, s.StopReportDepth);
+                }
+            }
+            else if (full && report == ReportMode.Auto)
             {
-                AppendWatches(sb, s.StopReportDepth);
+                // Delta against the last report: the agent already has everything that did not change.
+                string stackKey = StackKey(thread, frame);
+                if (s.IncludeCallStackOnStop)
+                {
+                    AppendSmartCallStack(sb, thread, stackKey, delta: true);
+                }
+
+                if (s.IncludeLocalsOnStop)
+                {
+                    AppendSmartLocals(sb, frame, stackKey, s.StopReportDepth, delta: true);
+                }
+
+                if (s.IncludeWatchesOnStop)
+                {
+                    AppendSmartWatches(sb, s.StopReportDepth, delta: true);
+                }
             }
 
             if (full && s.IncludeOutputOnStop)

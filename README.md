@@ -16,9 +16,9 @@ It sets the breakpoints, steps through the code, reads the variables - and tells
 
 </div>
 
-<a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="Claude Code finds the bug behind a failing assert by debugging it in Visual Studio" width="100%"></a>
+<a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="Claude Code sets a data breakpoint in Visual Studio and finds the line that overwrites the player's health" width="100%"></a>
 
-<p align="center"><sub>▶ <i>"The assert at the end fails. Use the debugger to find out why."</i> - Claude Code steps through the program in Visual Studio and finds the swapped parameters (2× speed, <a href="docs/media/demo.mp4">full video</a>).</sub></p>
+<p align="center"><sub>▶ <i>"The hero should end with 60 HP, but the game prints 6578516. Something is overwriting health. Find out what with the debugger."</i> - Claude Code puts a data breakpoint on <code>health</code>, Visual Studio stops on the exact line that overwrites it, and Claude explains the buffer overflow (sped up while it thinks, <a href="docs/media/demo.mp4">video</a>, <a href="example/arena/main.cpp">the program</a>).</sub></p>
 
 ## ✨ What it does
 
@@ -28,16 +28,36 @@ one you use, in your own Visual Studio window, so you can watch every step.
 | You ask | The agent |
 |---|---|
 | *"The assert at the end fails - find out why."* | sets breakpoints, runs (F5 / F10), steps in and out, reads the locals, reports the cause |
+| *"Something keeps overwriting `health` - what?"* | sets a **data breakpoint** on it; the program stops right after the line that changed it (`Data: hero.health = 104 (was 80)`) |
 | *"Break in `Update()` when `health < 0`."* | adds a conditional breakpoint and waits for it to hit |
+| *"Step through that loop until `total > 100`."* | steps for you and returns one line per step: line, and the values that changed |
+| *"Skip that call" / "run that again"* | moves the yellow arrow (Set Next Statement), refusing moves that would corrupt the stack |
 | *"Why does it crash with the `crash` argument?"* | launches the program, catches the access violation, shows the line and the null pointer |
-| *"What's in `inventory` at that point?"* | expands structs, pointers, `std::vector` / `std::map` / `std::string` |
-| *"It hangs - where is it stuck?"* | pauses the program, walks the threads and call stacks |
-| *"Fix it and check again."* | edits, rebuilds (reads the compiler errors if any), runs it again |
+| *"Stop when that exception is thrown."* | turns on break-when-thrown for that exception type and runs to the `throw` |
+| *"What's in `inventory` at that point?"* | expands structs, pointers, `std::vector` / `std::map` / `std::string`, or dumps raw memory |
+| *"It hangs - where is it stuck?"* | pauses the program, groups the threads by call stack (Parallel Stacks), freezes threads |
+| *"Attach to the running game."* | lists the processes and attaches to it |
+| *"Fix it and check again."* | edits, applies the change while paused (Edit and Continue) or rebuilds, runs it again |
 
 Everything a person does in the debugger: **build · start / attach · breakpoints (conditions, hit
-counts, tracepoints) · step over / into / out · run to line · pause · call stack · threads · locals ·
-watches · evaluate · change variables · Output window · the program's console · assert and crash
-dialogs**. Works with C++ (including CMake "Open Folder" projects) and .NET.
+counts, tracepoints, data breakpoints, thread filters, groups) · step over / into / out · run to
+line · set next statement · pause · call stack · threads and parallel stacks · locals · watches ·
+evaluate · change variables · memory · registers · modules · exception settings · Edit and Continue ·
+Output window · the program's console · assert and crash dialogs**. Works with C++ (including CMake
+"Open Folder" projects) and .NET.
+
+### ⚡ Built for agents
+
+Each tool call is a round trip for the agent, so the tools are designed to need few of them and to
+answer briefly:
+
+- **Every stop reports only what changed** - changed locals with their old value, the call stack only
+  when it changed, runtime frames collapsed, short relative paths.
+- **`batch`** runs several steps in one call (*set breakpoint → start → read three values*) and stops
+  early if something unexpected happens.
+- **`step_until`** steps until a condition or line and returns a compact trace instead of dozens of
+  step + inspect calls.
+- **Breakpoints by code text** (`text="total += data[i]"`) keep working after edits shift line numbers.
 
 ## 📦 Install
 
@@ -67,10 +87,12 @@ Requirements: Windows, Visual Studio 2022 (Community, Professional or Enterprise
 
 ## 🧪 Try it
 
-The [`example`](example) folder has two small programs. In Visual Studio: **File > Open > Folder...**
+The [`example`](example) folder has small programs to try it on. In Visual Studio: **File > Open > Folder...**
 → `example`, pick a target in the **Startup Item** dropdown, then ask your agent:
 
-- **`health_demo`** - *"health_demo fails its assert. Debug it in Visual Studio and tell me why."* (the program from the video)
+- **`arena`** (the program from the video; also opens on its own: `example/arena`) - *"The hero should end with
+  60 HP, but the game prints 6578516. Something is overwriting health. Find out what with the debugger."*
+- **`health_demo`** - *"health_demo fails its assert. Debug it in Visual Studio and tell me why."*
 - **`playground`** - *"Run playground with the crash argument and tell me which line crashes and why."*
   It also has `assert`, `throw`, `spin` (endless loop), `exit3` and `deep` modes - see [example/README.md](example/README.md).
 
@@ -199,13 +221,14 @@ The `vs-debugger` skill has the full guide; the essentials:
 
 ```
 vs_status                                             # which VS, solution, debugger state
-bp_add(file="src/foo.cpp", line=42, condition="i == 3")
+bp_add(file="src/foo.cpp", line=42, condition="i == 3")   # or text="code on that line" instead of line
 debug_start(mode="run")          # F5 - builds, runs to the first breakpoint ("step_over" = F10: stop at main)
 step_over / step_into / step_out / debug_continue / run_to_line
+step_until(until="total > 100", trace=["i", "total"])     # many steps, one call, one trace line per step
+batch(calls=[{tool: "bp_add", args: {...}}, {tool: "debug_start"}, {tool: "evaluate", args: {...}}])
 set_next_statement(offset=-3)   # drag the yellow arrow: go back to re-run code, or line=N to skip ahead
-get_locals(depth=1) · evaluate("p.x * 2") · watch_add([...]) · set_variable("x", "5")
+get_locals(depth=1) · evaluate(expressions=["p.x", "i"]) · watch_add([...]) · set_variable("x", "5")
 get_callstack → select_frame(n) · get_threads → select_thread(id) · get_parallel_stacks · evaluate_all_threads("x")
-get_callstack → select_frame(n) · get_threads → select_thread(id)
 bp_add(data="p.x") · read_memory("buf", size=64) · exception_settings(action="set", name="std::runtime_error", break_when_thrown=true)
 get_console_output (console, or the Output window if there is none) · get_output(pane="Debug") · get_error_list
 debug_stop                       # then remove the breakpoints and watches you added
@@ -279,9 +302,10 @@ python tests\mcp_call.py --seq "bp_list" "get_events"  # several calls in one MC
 ```
 
 No "Visual Studio extension development" workload needed - the VSSDK build tools come from NuGet.
-`tests\scenario_*.py` are end-to-end scenarios against the `example` programs (main path, edge cases,
-threads/attach, build failures); `tests\*.ps1` poke at a VS instance from outside (DTE, windows,
-screenshots).
+`tests\scenario_*.py` are end-to-end scenarios against the `example` programs;
+`.\tests\run_all.ps1 -VsPid <pid>` runs the self-checking ones (`fast`, `set_next`, `threads`,
+`bp_memory`, `polish`) and prints PASS/FAIL. `tests\bench.py` measures latency and output size per
+tool. `tests\*.ps1` poke at a VS instance from outside (DTE, windows, screenshots).
 
 **CI:** [`.github/workflows/build.yml`](.github/workflows/build.yml) builds every push to `main`,
 stamps version `0.2.<run number>`, and publishes it as the latest release with `VsMcpDebugger.vsix` and
@@ -290,7 +314,8 @@ stamps version `0.2.<run number>`, and publishes it as the latest release with `
 ```
 src/VsMcpDebugger/           VS extension (VSIX)
   VsMcpDebuggerPackage.cs    lifecycle, enable/disable, discovery file, menu commands, Claude Code setup offer
-  Debugging/                 DebuggerController (+ Execution / Breakpoints / Inspection / Output / Build),
+  Debugging/                 DebuggerController (+ Execution / Breakpoints / Inspection / Output / Build /
+                             Report (delta reports) / Trace (step_until) / Threads / Memory / Anchors (text=)),
                              ToolRouter (tool -> handler + permissions), NativeDialogs (Win32 + UI Automation), EventLog
   Server/                    PipeServer, BridgeDeployer, ClaudeCodeSetup, McpActivityLog
   Options/                   Tools > Options page, settings snapshot
@@ -298,6 +323,6 @@ src/VsMcpDebugger/           VS extension (VSIX)
 src/VsMcpBridge/             stdio MCP server: McpServer, Tools (schemas), VsConnection, ConsoleReader
 skill/vs-debugger/SKILL.md   the Claude Code skill (bundled into the VSIX)
 scripts/                     Install-VsMcpDebugger.ps1 (also attached to every release)
-example/                     health_demo + playground test programs (CMake)
+example/                     arena (the video) + health_demo + playground test programs (CMake)
 docs/media/                  demo video, GIF, screenshots
 ```

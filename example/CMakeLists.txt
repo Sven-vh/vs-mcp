@@ -13,3 +13,6 @@ add_executable(health_demo health/main.cpp)
 # One program exercising many debugger situations; pass a mode as the first argument:
 # assert | crash | throw | spin | exit3 | deep (none = normal run).
 add_executable(playground playground/main.cpp)
+
+# The program from the README video (also opens on its own: example/arena).
+add_subdirectory(arena)

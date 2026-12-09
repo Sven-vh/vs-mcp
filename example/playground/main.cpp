@@ -1,4 +1,4 @@
-// Debugger playground for the Visual Studio MCP Debugger: one program, many debugger situations.
+// Debugger playground for the VS MCP: one program, many debugger situations.
 //
 // Run without arguments for the normal path. Pass one argument to exercise an edge case:
 //   assert  - failing assert -> CRT "Abort/Retry/Ignore" dialog in the debuggee

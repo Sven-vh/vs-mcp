@@ -2,7 +2,7 @@ name: Build & release VSIX
 
 # Every push to main builds the extension (with the bridge and the Claude skill inside) and publishes
 # it as the "latest" GitHub release, so this link always serves the current build:
-#   https://github.com/<owner>/<repo>/releases/latest/download/VsMcpDebugger.vsix
+#   https://github.com/<owner>/<repo>/releases/latest/download/vs-mcp.vsix
 on:
   push:
     branches: [main]
@@ -31,10 +31,10 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VsMcpDebugger-${{ env.VERSION }}
+          name: vs-mcp-${{ env.VERSION }}
           path: |
-            dist/VsMcpDebugger.vsix
-            dist/Install-VsMcpDebugger.ps1
+            dist/vs-mcp.vsix
+            dist/Install-VsMcp.ps1
           if-no-files-found: error
 
       - name: Publish release
@@ -42,21 +42,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
-          name: MCP Debugger ${{ env.VERSION }}
+          name: VS MCP ${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           make_latest: true
           files: |
-            dist/VsMcpDebugger.vsix
-            dist/Install-VsMcpDebugger.ps1
+            dist/vs-mcp.vsix
+            dist/Install-VsMcp.ps1
           body: |
-            **MCP Debugger ${{ env.VERSION }}** for Visual Studio 2022 and 2026 - built from ${{ github.sha }}.
+            **VS MCP ${{ env.VERSION }}** for Visual Studio 2022 and 2026 - built from ${{ github.sha }}.
 
             ### Install
-            1. Close Visual Studio, double-click **VsMcpDebugger.vsix**, click *Install*.
-            2. Start Visual Studio and click **Set up Claude Code** in the yellow bar (or *Tools > MCP Debugger: Set up Claude Code*).
+            1. Close Visual Studio, double-click **vs-mcp.vsix**, click *Install*.
+            2. Start Visual Studio and click **Set up Claude Code** in the yellow bar (or *Tools > VS MCP: Set up Claude Code*).
             3. Start a new Claude Code session and ask it to debug something.
 
-            Or let your AI agent do it: *"Install the Visual Studio MCP Debugger from https://github.com/${{ github.repository }}"* -
-            or run **Install-VsMcpDebugger.ps1** yourself (it downloads the latest .vsix, installs it and connects Claude Code).
+            Or let your AI agent do it: *"Install the VS MCP from https://github.com/${{ github.repository }}"* -
+            or run **Install-VsMcp.ps1** yourself (it downloads the latest .vsix, installs it and connects Claude Code).
 
             Commits: ${{ github.event.compare }}

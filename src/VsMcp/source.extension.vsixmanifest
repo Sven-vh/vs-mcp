@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0"
+                 xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011"
+                 xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
+
+  <Metadata>
+    <Identity Id="vs-mcp.5E3A9C21-7B4D-4F8E-A1C6-2D9B8E7F4A10"
+              Version="0.1.0"
+              Language="en-US"
+              Publisher="Sven van Huessen" />
+    <DisplayName>VS MCP - AI agent debugger control</DisplayName>
+    <Description xml:space="preserve">Lets AI coding agents (Claude Code and other MCP clients) drive the Visual Studio debugger, in your own Visual Studio window: build, start or attach, breakpoints (conditions, tracepoints, data breakpoints, groups), step in/over/out, step until a condition, set next statement, locals, call stack, threads and parallel stacks, watches, evaluate and change values, memory, exception settings and Edit and Continue. Agents connect through the bundled stdio MCP bridge (VsMcpBridge.exe). Settings: Tools > Options > VS MCP.</Description>
+    <MoreInfo>https://github.com/Sven-vh/vs-mcp</MoreInfo>
+    <License>LICENSE</License>
+    <Tags>mcp, debugger, ai, agent, claude</Tags>
+  </Metadata>
+
+  <Installation>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Pro" Version="[17.0,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Enterprise" Version="[17.0,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+  </Installation>
+
+  <Prerequisites>
+    <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[17.0,19.0)" DisplayName="Visual Studio core editor" />
+  </Prerequisites>
+
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.VsPackage"
+           d:Source="Project"
+           d:ProjectName="%CurrentProject%"
+           Path="|%CurrentProject%;PkgdefProjectOutputGroup|" />
+  </Assets>
+
+</PackageManifest>

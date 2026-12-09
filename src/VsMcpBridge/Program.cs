@@ -21,7 +21,7 @@ namespace VsMcpBridge
 
             if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?"))
             {
-                Console.Error.WriteLine("VsMcpBridge " + McpServer.Version + " - stdio MCP server for the Visual Studio MCP Debugger extension.");
+                Console.Error.WriteLine("VsMcpBridge " + McpServer.Version + " - stdio MCP server for the VS MCP extension.");
                 Console.Error.WriteLine("Usage: VsMcpBridge.exe [--pid <devenv pid>] | --list");
                 return 0;
             }

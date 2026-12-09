@@ -16,11 +16,11 @@ foreach ($p in $exp) {
 & (Join-Path $PSScriptRoot '..\build.ps1') -Configuration Debug -InstallExp | Where-Object { $_ -notmatch 'warning (VSTHRD|VSSDK)' }
 if (-not $NoLaunch) {
     # Discovery files of killed instances linger (the bridge skips them); clear them so the wait below is accurate.
-    Get-ChildItem (Join-Path $env:LOCALAPPDATA 'VsMcpDebugger\instances') -Filter *.json -ErrorAction SilentlyContinue |
+    Get-ChildItem (Join-Path $env:LOCALAPPDATA 'vs-mcp\instances') -Filter *.json -ErrorAction SilentlyContinue |
         Where-Object { -not (Get-Process -Id ([int]$_.BaseName) -ErrorAction SilentlyContinue) } | Remove-Item -ErrorAction SilentlyContinue
     $vsRoot = & (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe') -latest -products * -version '[17.0,19.0)' -property installationPath
     Start-Process (Join-Path $vsRoot 'Common7\IDE\devenv.exe') -ArgumentList @('/rootSuffix', 'Exp', $Open)
-    $dir = Join-Path $env:LOCALAPPDATA 'VsMcpDebugger\instances'
+    $dir = Join-Path $env:LOCALAPPDATA 'vs-mcp\instances'
     for ($i = 0; $i -lt 90; $i++) {
         $new = Get-ChildItem $dir -Filter *.json -ErrorAction SilentlyContinue | Where-Object { (Get-Content $_.FullName -Raw) -match '"rootSuffix": "Exp"' }
         if ($new) { break }

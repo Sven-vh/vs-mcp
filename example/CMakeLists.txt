@@ -1,7 +1,7 @@
-# Example programs for trying the MCP Debugger.
+# Example programs for trying the VS MCP.
 # Visual Studio: File > Open > Folder... -> this folder, pick a target in the Startup Item dropdown.
 cmake_minimum_required(VERSION 3.15)
-project(McpDebuggerExamples CXX)
+project(VsMcpExamples CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

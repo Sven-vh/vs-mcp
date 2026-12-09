@@ -38,7 +38,7 @@ namespace VsMcpBridge
     internal sealed class VsConnection
     {
         private static readonly string InstancesDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VsMcpDebugger", "instances");
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "vs-mcp", "instances");
 
         private readonly object _gate = new object();
         private readonly ConcurrentDictionary<long, TaskCompletionSource<Dictionary<string, object>>> _pending =
@@ -126,7 +126,7 @@ namespace VsMcpBridge
             VsInstance inst = DiscoverInstances().FirstOrDefault(i => i.Pid == pid);
             if (inst == null)
             {
-                throw new BridgeException("No Visual Studio instance with pid " + pid + " runs the MCP Debugger extension. Use vs_list_instances.");
+                throw new BridgeException("No Visual Studio instance with pid " + pid + " runs the VS MCP extension. Use vs_list_instances.");
             }
 
             lock (_gate)
@@ -147,7 +147,7 @@ namespace VsMcpBridge
             if (all.Count == 0)
             {
                 throw new BridgeException(
-                    "No Visual Studio instance with the MCP Debugger extension is running. Ask the user to start Visual Studio (2022 or 2026) " +
+                    "No Visual Studio instance with the VS MCP extension is running. Ask the user to start Visual Studio (2022 or 2026) " +
                     "(the extension loads automatically; check Extensions > Manage Extensions if it does not).");
             }
 
@@ -167,8 +167,8 @@ namespace VsMcpBridge
             if (enabled.Count == 0)
             {
                 throw new BridgeException(
-                    "Visual Studio is running but the MCP Debugger is disabled there (" + string.Join("; ", all.Select(i => "pid " + i.Pid)) +
-                    "). Ask the user to enable it: Tools > MCP Debugger: Enabled, or Tools > Options > MCP Debugger.");
+                    "Visual Studio is running but the VS MCP is disabled there (" + string.Join("; ", all.Select(i => "pid " + i.Pid)) +
+                    "). Ask the user to enable it: Tools > VS MCP: Enabled, or Tools > Options > VS MCP.");
             }
 
             string cwd = Environment.CurrentDirectory.TrimEnd('\\') + "\\";
@@ -200,8 +200,8 @@ namespace VsMcpBridge
                 VsInstance inst = Choose(out string note);
                 if (!inst.Enabled)
                 {
-                    throw new BridgeException("The MCP Debugger is disabled in Visual Studio pid " + inst.Pid +
-                                              ". Ask the user to enable it (Tools > MCP Debugger: Enabled).");
+                    throw new BridgeException("The VS MCP is disabled in Visual Studio pid " + inst.Pid +
+                                              ". Ask the user to enable it (Tools > VS MCP: Enabled).");
                 }
 
                 var pipe = new NamedPipeClientStream(".", inst.Pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
@@ -213,7 +213,7 @@ namespace VsMcpBridge
                 {
                     pipe.Dispose();
                     throw new BridgeException("Could not connect to Visual Studio pid " + inst.Pid + " (" + ex.Message +
-                                              "). It may still be starting up, or the MCP Debugger was just disabled.");
+                                              "). It may still be starting up, or the VS MCP was just disabled.");
                 }
 
                 _pipe = pipe;

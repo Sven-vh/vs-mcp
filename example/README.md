@@ -1,8 +1,27 @@
 # Examples
 
-Two small C++ programs to try the MCP Debugger with. Open this folder in Visual Studio 2022
+Small C++ programs to try the MCP Debugger with. Open this folder in Visual Studio 2022
 (**File > Open > Folder...**), wait for CMake to finish, and choose a target in the **Startup Item**
 dropdown on the toolbar.
+
+## `arena` - who overwrites the health? (the README video)
+
+```
+hit(hero, 30);
+heal(hero, 10);
+setName(hero, "Sir Galahad");   // name is char[8]...
+hit(hero, 20);
+printf("%s: %d HP\n", hero.name, hero.health);   // expect 60, prints 6578516
+```
+
+Select `arena.exe` (or open `example/arena` on its own), then ask your agent:
+
+> *"The hero should end with 60 HP, but the game prints 6578516. Something is overwriting health. Find out what with the debugger."*
+
+A good session puts a **data breakpoint** on `hero.health` and continues: Visual Studio stops in
+`hit`, then `heal` (expected changes), then inside `setName` with `i == 8` - the loop writes past
+`name[8]` into `health` (`104 (was 80)`: the letter `h`). The program has no console window, so
+debugging it does not pop up an extra window.
 
 ## `health_demo` - find the bug
 

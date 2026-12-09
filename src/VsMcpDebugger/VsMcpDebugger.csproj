@@ -92,6 +92,7 @@
     <Compile Include="Debugging\DebuggerController.Execution.cs" />
     <Compile Include="Debugging\DebuggerController.Inspection.cs" />
     <Compile Include="Debugging\DebuggerController.Output.cs" />
+    <Compile Include="Debugging\DebuggerController.Threads.cs" />
     <Compile Include="Debugging\EventLog.cs" />
     <Compile Include="Debugging\NativeDialogs.cs" />
     <Compile Include="Debugging\ToolRouter.cs" />

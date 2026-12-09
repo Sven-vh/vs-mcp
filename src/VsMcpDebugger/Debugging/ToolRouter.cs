@@ -70,6 +70,15 @@ namespace VsMcpDebugger.Debugging
                 ["select_frame"] = (Permission.None, a => _dbg.SelectFrameAsync(RequiredInt(a, "index"))),
                 ["get_threads"] = (Permission.None, a => _dbg.GetThreadsAsync()),
                 ["select_thread"] = (Permission.None, a => _dbg.SelectThreadAsync(RequiredInt(a, "thread_id"))),
+
+                // --- threads/processes (feature/threads-tools)
+                ["thread_freeze"] = (Permission.Execution, a => _dbg.FreezeThreadAsync(RequiredInt(a, "thread_id"), Bool(a, "frozen") ?? true)),
+                ["get_parallel_stacks"] = (Permission.None, a => _dbg.GetParallelStacksAsync(Int(a, "max_frames") ?? 12)),
+                ["evaluate_all_threads"] = (Permission.None, a => _dbg.EvaluateAllThreadsAsync(Str(a, "expression"), Str(a, "frame"))),
+                ["get_registers"] = (Permission.None, a => _dbg.GetRegistersAsync(OptionalStrList(a, "names"))),
+                ["get_modules"] = (Permission.None, a => _dbg.GetModulesAsync(Str(a, "filter"))),
+                ["list_processes"] = (Permission.None, a => _dbg.ListProcessesAsync(Str(a, "filter"))),
+
                 ["get_locals"] = (Permission.None, a => _dbg.GetLocalsAsync(Int(a, "depth"), Str(a, "filter"))),
                 ["evaluate"] = (Permission.None, a => _dbg.EvaluateAsync(Str(a, "expression"), Int(a, "depth"))),
                 ["set_variable"] = (Permission.ModifyState, a => _dbg.SetVariableAsync(Str(a, "expression"), Str(a, "value"))),
@@ -270,6 +279,23 @@ namespace VsMcpDebugger.Debugging
             }
 
             throw new ToolException("'" + name + "' must be true or false.");
+        }
+
+        /// <summary>An optional array of strings; a plain string is split on commas.</summary>
+        private static IList<string> OptionalStrList(JObject a, string name)
+        {
+            JToken t = a[name];
+            if (t is JArray arr)
+            {
+                return arr.Select(x => (string)x).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+            }
+
+            if (t != null && t.Type == JTokenType.String)
+            {
+                return ((string)t).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+            }
+
+            return null;
         }
 
         private static IEnumerable<string> StrList(JObject a, string listName, string singleName)

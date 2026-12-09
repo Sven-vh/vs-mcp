@@ -1,11 +1,11 @@
 ---
 name: vs-debugger
-description: Drive the user's running Visual Studio 2022 debugger through the vs-debugger MCP tools (mcp__vs-debugger__*) - set breakpoints, start/step/continue, inspect locals, call stack, threads and watches, evaluate or change variables, read Output/console text, build and read compiler errors. Use whenever a bug should be investigated at runtime in a C/C++/.NET program the user has open in Visual Studio, when the user mentions the VS debugger, breakpoints, stepping, F5/F10/F11, locals, watches or a crash/assert, or asks to "attach" to Visual Studio. Also covers setup and troubleshooting when the tools are missing or cannot connect.
+description: Drive the user's running Visual Studio (2022 or 2026) debugger through the vs-debugger MCP tools (mcp__vs-debugger__*) - set breakpoints, start/step/continue, inspect locals, call stack, threads and watches, evaluate or change variables, read Output/console text, build and read compiler errors. Use whenever a bug should be investigated at runtime in a C/C++/.NET program the user has open in Visual Studio, when the user mentions the VS debugger, breakpoints, stepping, F5/F10/F11, locals, watches or a crash/assert, or asks to "attach" to Visual Studio. Also covers setup and troubleshooting when the tools are missing or cannot connect.
 ---
 
 # Visual Studio debugger over MCP
 
-The **MCP Debugger** extension runs inside the user's Visual Studio 2022 and exposes the debugger to
+The **MCP Debugger** extension runs inside the user's Visual Studio (2022 or 2026) and exposes the debugger to
 agents. Claude Code reaches it through the stdio bridge registered as MCP server **`vs-debugger`**
 (tools appear as `mcp__vs-debugger__<tool>`). Source, docs and releases: https://github.com/Sven-vh/VsMcpDebugger
 
@@ -27,7 +27,7 @@ added when done (`bp_remove` by id/file:line, `watch_remove all=true`).
    instance whose folder contains the current working directory.
 4. Not installed / tools missing (no `mcp__vs-debugger__*`)? Follow "For AI agents > Installing it for your
    user" in the README at https://github.com/Sven-vh/VsMcpDebugger - in short: ask the user to close Visual Studio, then
-   `gh release download --repo Sven-vh/VsMcpDebugger --pattern Install-VsMcpDebugger.ps1 --dir $env:TEMP --clobber` and
+   `Invoke-WebRequest https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/Install-VsMcpDebugger.ps1 -OutFile $env:TEMP\Install-VsMcpDebugger.ps1 -UseBasicParsing` and
    `powershell -ExecutionPolicy Bypass -File $env:TEMP\Install-VsMcpDebugger.ps1` (`-SkipVsix` keeps VS open).
    Registered but tools missing: start a new Claude Code session or `/mcp`; check `claude mcp get vs-debugger`.
 

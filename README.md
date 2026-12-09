@@ -2,12 +2,12 @@
 
 # MCP Debugger for Visual Studio
 
-**Let your AI coding agent drive the Visual Studio 2022 debugger.**<br>
+**Let your AI coding agent drive the Visual Studio debugger (2022 and 2026).**<br>
 It sets the breakpoints, steps through the code, reads the variables - and tells you what is wrong.
 
 [![Build](https://github.com/Sven-vh/VsMcpDebugger/actions/workflows/build.yml/badge.svg)](https://github.com/Sven-vh/VsMcpDebugger/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/Sven-vh/VsMcpDebugger?label=download&color=5C2D91)](https://github.com/Sven-vh/VsMcpDebugger/releases/latest)
-![Visual Studio 2022](https://img.shields.io/badge/Visual%20Studio-2022-5C2D91?logo=visualstudio&logoColor=white)
+![Visual Studio 2022 | 2026](https://img.shields.io/badge/Visual%20Studio-2022%20%7C%202026-5C2D91?logo=visualstudio&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20any%20client-D97757)
 
 ### [⬇&nbsp; Download VsMcpDebugger.vsix](https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/VsMcpDebugger.vsix)
@@ -81,7 +81,7 @@ answer briefly:
    No bar? Use **Tools > MCP Debugger: Set up Claude Code**.
 4. **Start a new Claude Code session** and ask it to debug something. That's it.
 
-Requirements: Windows, Visual Studio 2022 (Community, Professional or Enterprise), and
+Requirements: Windows, Visual Studio 2022 or 2026 (Community, Professional or Enterprise), and
 [Claude Code](https://claude.com/claude-code) - or any other MCP client
 ([see below](#other-mcp-clients)). Updating = installing a newer .vsix the same way.
 
@@ -133,7 +133,7 @@ This section is written for you, the agent. Read it fully before installing or u
 your MCP client ──stdio──> VsMcpBridge.exe ──named pipe (current user only)──> MCP Debugger extension inside devenv.exe ──> EnvDTE / debugger
 ```
 
-- **VSIX extension** - runs inside Visual Studio 2022, does all debugger work, waits for breaks
+- **VSIX extension** - runs inside Visual Studio 2022/2026, does all debugger work, waits for breaks
   asynchronously. Every running VS instance writes `%LOCALAPPDATA%\VsMcpDebugger\instances\<pid>.json`
   (`pipe`, `solution`, `enabled`, ...) and listens on `\\.\pipe\VsMcpDebugger-<pid>`.
 - **Bridge** `VsMcpBridge.exe` - a dependency-free .NET Framework 4.8 stdio MCP server, bundled in
@@ -156,7 +156,7 @@ Get-ChildItem "$env:LOCALAPPDATA\VsMcpDebugger\instances" -ErrorAction SilentlyC
 If your tool list already contains `mcp__vs-debugger__*` tools, call `vs_status` and skip to
 [using it](#using-it).
 
-**2. Prerequisites.** Windows, Visual Studio 2022 (`& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -version "[17.0,18.0)" -property displayName`),
+**2. Prerequisites.** Windows, Visual Studio 2022 or 2026 (`& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -version "[17.0,19.0)" -property displayName`),
 and the Claude Code CLI on PATH (`claude --version`).
 
 **3. Ask the user to close Visual Studio** (save their work first). The VSIX installer refuses to run
@@ -164,28 +164,26 @@ while `devenv.exe` is open. **Never kill Visual Studio yourself** - it may hold 
 wants to keep VS open for now, run the installer with `-SkipVsix`: that connects Claude Code right away
 and the extension can be installed later.
 
-**4. Run the installer** - it downloads the latest release, installs the VSIX into every VS 2022
+**4. Run the installer** - it downloads the latest release, installs the VSIX into every VS 2022/2026
 instance, extracts the bridge, registers the MCP server (user scope) and installs the skill. It is
 idempotent; re-run it to update.
 
 ```powershell
-# The repository is private for now: use the GitHub CLI (it uses the user's GitHub login).
-gh release download --repo Sven-vh/VsMcpDebugger --pattern Install-VsMcpDebugger.ps1 --dir $env:TEMP --clobber
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\Install-VsMcpDebugger.ps1"            # add -SkipVsix if VS must stay open
-
-# Once the repository is public, no gh needed:
-# & ([scriptblock]::Create((Invoke-RestMethod https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/Install-VsMcpDebugger.ps1)))
+$installer = "$env:TEMP\Install-VsMcpDebugger.ps1"
+Invoke-WebRequest https://github.com/Sven-vh/VsMcpDebugger/releases/latest/download/Install-VsMcpDebugger.ps1 -OutFile $installer -UseBasicParsing
+powershell -ExecutionPolicy Bypass -File $installer            # add -SkipVsix if VS must stay open
 ```
 
 Installer switches: `-VsixPath <file>` (use a local .vsix), `-SkipVsix`, `-SkipClaude`, `-Uninstall`,
-`-Repo owner/name`. If `gh` is missing or not logged in: ask the user to run `gh auth login`, or to
-download the .vsix from the releases page and pass `-VsixPath`.
+`-Repo owner/name`. If the download is blocked (proxy, firewall), download the .vsix from the
+[releases page](https://github.com/Sven-vh/VsMcpDebugger/releases/latest) by hand and pass `-VsixPath`;
+for a private fork, a logged-in GitHub CLI (`gh auth login`) is used as a fallback.
 
 <details>
 <summary>Manual installation (what the script does)</summary>
 
 ```powershell
-$vs   = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -version "[17.0,18.0)" -latest -property installationPath
+$vs   = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -version "[17.0,19.0)" -latest -property installationPath
 $vsix = "$env:TEMP\VsMcpDebugger.vsix"      # downloaded from the latest release
 & "$vs\Common7\IDE\VSIXInstaller.exe" /quiet $vsix          # VS must be closed; exit code 0 = OK
 # The VSIX is a zip: bridge/VsMcpBridge.exe and skill/vs-debugger/SKILL.md are inside.
@@ -326,3 +324,8 @@ scripts/                     Install-VsMcpDebugger.ps1 (also attached to every r
 example/                     arena (the video) + health_demo + playground test programs (CMake)
 docs/media/                  demo video, GIF, screenshots
 ```
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 Sven van Huessen. Visual Studio is a trademark of Microsoft; Claude and Claude Code
+are trademarks of Anthropic. This is an independent project, not affiliated with either.

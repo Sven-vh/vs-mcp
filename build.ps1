@@ -33,7 +33,7 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer
 if (-not (Test-Path $vswhere)) { throw 'vswhere.exe not found: install Visual Studio 2022 or the VS 2022 Build Tools.' }
 $msbuild = & $vswhere -latest -products * -version '[17.0,)' -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
 if (-not $msbuild) { throw 'MSBuild not found (vswhere).' }
-$vsRoot = & $vswhere -latest -products * -version '[17.0,18.0)' -property installationPath | Select-Object -First 1
+$vsRoot = & $vswhere -latest -products * -version '[17.0,19.0)' -property installationPath | Select-Object -First 1
 Write-Host "MSBuild: $msbuild"
 
 # ------------------------------------------------------------------ version stamp
@@ -92,7 +92,7 @@ if (-not $isCi) {
 
 # ------------------------------------------------------------------ dev: experimental instance
 if ($InstallExp -or $Launch) {
-    if (-not $vsRoot) { throw 'Visual Studio 2022 IDE not found.' }
+    if (-not $vsRoot) { throw 'Visual Studio 2022/2026 IDE not found.' }
     $devenv = Join-Path $vsRoot 'Common7\IDE\devenv.exe'
     $vsixInstaller = Join-Path $vsRoot 'Common7\IDE\VSIXInstaller.exe'
 }

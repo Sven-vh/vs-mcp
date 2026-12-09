@@ -153,6 +153,11 @@
 
   <!-- The Claude Code skill, installed by "Set up Claude Code" into %USERPROFILE%\.claude\skills. -->
   <ItemGroup>
+    <Content Include="..\..\LICENSE">
+      <Link>LICENSE</Link>
+      <IncludeInVSIX>true</IncludeInVSIX>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\skill\vs-debugger\SKILL.md">
       <Link>skill\vs-debugger\SKILL.md</Link>
       <IncludeInVSIX>true</IncludeInVSIX>

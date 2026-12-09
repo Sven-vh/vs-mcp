@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 
 [assembly: AssemblyTitle("VsMcpDebugger")]
-[assembly: AssemblyDescription("Lets MCP clients (AI coding agents) control the Visual Studio 2022 debugger.")]
+[assembly: AssemblyDescription("Lets MCP clients (AI coding agents) control the Visual Studio debugger (2022 and 2026).")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
 [assembly: AssemblyProduct("VsMcpDebugger")]

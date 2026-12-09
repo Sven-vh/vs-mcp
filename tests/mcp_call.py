@@ -12,7 +12,7 @@ import os
 import subprocess
 import sys
 
-BRIDGE = os.environ.get("VSMCP_BRIDGE", os.path.join(os.environ["LOCALAPPDATA"], "VsMcpDebugger", "bridge", "VsMcpBridge.exe"))
+BRIDGE = os.environ.get("VSMCP_BRIDGE", os.path.join(os.environ["LOCALAPPDATA"], "vs-mcp", "bridge", "VsMcpBridge.exe"))
 
 
 class Client:
@@ -20,7 +20,7 @@ class Client:
         self.p = subprocess.Popen([BRIDGE], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", bufsize=1)
         self.next_id = 0
         init = self.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}})
-        assert init["result"]["serverInfo"]["name"] == "vs-debugger", init
+        assert init["result"]["serverInfo"]["name"] == "vs-mcp", init
         self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
 
     def request(self, method, params):

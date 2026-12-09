@@ -1,6 +1,6 @@
 # Examples
 
-Small C++ programs to try the MCP Debugger with. Open this folder in Visual Studio 2022
+Small C++ programs to try the VS MCP with. Open this folder in Visual Studio 2022
 (**File > Open > Folder...**), wait for CMake to finish, and choose a target in the **Startup Item**
 dropdown on the toolbar.
 

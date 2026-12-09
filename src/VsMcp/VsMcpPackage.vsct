@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable"
+              xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidVsMcpPackage">
+
+    <Groups>
+      <!-- A Group's parent must be a MENU (IDM_VS_MENU_TOOLS), never another group. -->
+      <Group guid="guidVsMcpCmdSet" id="McpToolsGroup" priority="0x0610">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS" />
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="guidVsMcpCmdSet" id="cmdidShowWindow" priority="0x0210" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Strings>
+          <ButtonText>VS MCP</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidVsMcpCmdSet" id="cmdidShowWindowTools" priority="0x0010" type="Button">
+        <Parent guid="guidVsMcpCmdSet" id="McpToolsGroup" />
+        <Strings>
+          <ButtonText>VS MCP: Status Window</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidVsMcpCmdSet" id="cmdidToggleServer" priority="0x0020" type="Button">
+        <Parent guid="guidVsMcpCmdSet" id="McpToolsGroup" />
+        <CommandFlag>TextChanges</CommandFlag>
+        <Strings>
+          <ButtonText>VS MCP: Enabled</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidVsMcpCmdSet" id="cmdidSetupClaude" priority="0x0025" type="Button">
+        <Parent guid="guidVsMcpCmdSet" id="McpToolsGroup" />
+        <Strings>
+          <ButtonText>VS MCP: Set up Claude Code</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidVsMcpCmdSet" id="cmdidOpenSettings" priority="0x0030" type="Button">
+        <Parent guid="guidVsMcpCmdSet" id="McpToolsGroup" />
+        <Strings>
+          <ButtonText>VS MCP: Settings...</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+
+  </Commands>
+
+  <Symbols>
+    <GuidSymbol name="guidVsMcpPackage" value="{5E3A9C21-7B4D-4F8E-A1C6-2D9B8E7F4A10}" />
+
+    <GuidSymbol name="guidVsMcpCmdSet" value="{8C1F2A3B-4D5E-4F60-9A7B-1C2D3E4F5A6B}">
+      <IDSymbol name="McpToolsGroup" value="0x1020" />
+      <IDSymbol name="cmdidShowWindow" value="0x0100" />
+      <IDSymbol name="cmdidShowWindowTools" value="0x0101" />
+      <IDSymbol name="cmdidToggleServer" value="0x0102" />
+      <IDSymbol name="cmdidOpenSettings" value="0x0103" />
+      <IDSymbol name="cmdidSetupClaude" value="0x0104" />
+    </GuidSymbol>
+  </Symbols>
+
+</CommandTable>

@@ -51,8 +51,8 @@ draw = ImageDraw.Draw(img)
 # ---------------------------------------------------------------- left column
 x0 = 64
 draw.text((x0, 70), "VISUAL STUDIO EXTENSION  ·  MCP SERVER", font=font(SEMI, 18), fill=PURPLE)
-draw.text((x0 - 3, 100), "MCP Debugger", font=font(BOLD, 74), fill=TEXT)
-draw.text((x0, 188), "for Visual Studio", font=font(SEMI, 44), fill=TEXT)
+draw.text((x0 - 3, 100), "VS MCP", font=font(BOLD, 74), fill=TEXT)
+draw.text((x0, 188), "for AI coding agents", font=font(SEMI, 44), fill=TEXT)
 
 tag = font(REG, 27)
 draw.text((x0, 268), "Your AI agent drives the real", font=tag, fill=MUTED)

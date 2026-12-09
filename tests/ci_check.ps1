@@ -17,12 +17,12 @@ try {
 }
 
 '--- stamped sources'
-Select-String -Path "$t\src\VsMcpDebugger\source.extension.vsixmanifest", "$t\src\VsMcpDebugger\Properties\AssemblyInfo.cs", "$t\src\VsMcpDebugger\PackageIds.cs" -Pattern ([regex]::Escape($Version)) |
+Select-String -Path "$t\src\VsMcp\source.extension.vsixmanifest", "$t\src\VsMcp\Properties\AssemblyInfo.cs", "$t\src\VsMcp\PackageIds.cs" -Pattern ([regex]::Escape($Version)) |
     ForEach-Object { "$($_.Filename): $($_.Line.Trim())" }
 '--- bridge file version: ' + (Get-Item "$t\dist\bridge\VsMcpBridge.exe").VersionInfo.FileVersion
 '--- vsix'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$z = [IO.Compression.ZipFile]::OpenRead("$t\dist\VsMcpDebugger.vsix")
+$z = [IO.Compression.ZipFile]::OpenRead("$t\dist\vs-mcp.vsix")
 $z.Entries | ForEach-Object { "  $($_.FullName)  $($_.Length)" }
 $r = New-Object IO.StreamReader($z.GetEntry('extension.vsixmanifest').Open())
 ($r.ReadToEnd() -split "`n" | Select-String '<Identity').Line.Trim()

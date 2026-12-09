@@ -112,7 +112,7 @@ namespace VsMcpBridge
             {
                 ["protocolVersion"] = version,
                 ["capabilities"] = new Dictionary<string, object> { ["tools"] = new Dictionary<string, object> { ["listChanged"] = false } },
-                ["serverInfo"] = new Dictionary<string, object> { ["name"] = "vs-debugger", ["title"] = "Visual Studio Debugger", ["version"] = Version },
+                ["serverInfo"] = new Dictionary<string, object> { ["name"] = "vs-mcp", ["title"] = "VS MCP (Visual Studio debugger)", ["version"] = Version },
                 ["instructions"] = Tools.Instructions,
             };
         }
@@ -292,7 +292,7 @@ namespace VsMcpBridge
             List<VsInstance> all = VsConnection.DiscoverInstances();
             if (all.Count == 0)
             {
-                return "No running Visual Studio instance has the MCP Debugger extension loaded.";
+                return "No running Visual Studio instance has the VS MCP extension loaded.";
             }
 
             var sb = new StringBuilder();

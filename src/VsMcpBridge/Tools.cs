@@ -15,7 +15,7 @@ namespace VsMcpBridge
         private const string TimeoutDesc = "Max seconds to wait (default ~20); on timeout the program keeps running (wait_for_break).";
 
         public const string Instructions =
-@"Controls the Visual Studio (2022/2026) debugger of a running VS instance (via the MCP Debugger extension).
+@"Controls the Visual Studio (2022/2026) debugger of a running VS instance (via the VS MCP extension).
 Flow: vs_status -> bp_add(file, line) -> debug_start -> read the report (location, source, locals, stack) -> step_over / step_into / step_out / debug_continue -> evaluate -> debug_stop.
 Execution tools wait until the debugger breaks or the program exits and return the state: no polling.
 Be economical, every call is a round trip:
@@ -89,7 +89,7 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
                 },
                 ["required"] = new[] { "tool" },
             };
-            yield return T("batch", "Run several vs-debugger tools in ONE call, in order - use it whenever you already know the next few steps (set breakpoints + start, step + evaluate, stop + clean up). " +
+            yield return T("batch", "Run several vs-mcp tools in ONE call, in order - use it whenever you already know the next few steps (set breakpoints + start, step + evaluate, stop + clean up). " +
                                     "Execution steps before the last return a brief report (location + line); the last returns the normal report. Stops early at an error (stop_on_error) or when execution needs attention " +
                                     "(exception, dialog, program exit, timeout) and then appends the current state. Example calls: [{\"tool\":\"bp_add\",\"args\":{\"file\":\"main.cpp\",\"line\":48}},{\"tool\":\"debug_start\"},{\"tool\":\"evaluate\",\"args\":{\"expressions\":[\"i\",\"total\"]}}]",
                 P("calls", "array", "Steps: objects {\"tool\": name, \"args\": {...}}.", items: callItem),
@@ -110,7 +110,7 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
         {
             return new List<Dictionary<string, object>>
             {
-                T("vs_list_instances", "List running Visual Studio instances that have the MCP Debugger extension: pid, open solution/folder, enabled state, and which one this session is connected to."),
+                T("vs_list_instances", "List running Visual Studio instances that have the VS MCP extension: pid, open solution/folder, enabled state, and which one this session is connected to."),
                 T("vs_select_instance", "Connect this session to a specific Visual Studio instance (pid from vs_list_instances).",
                     P("pid", "integer", "devenv.exe process id."), Req("pid")),
                 T("vs_status", "Overview of the connected Visual Studio: open solution/folder, debugger state (not debugging / running / break + location), breakpoints, watches, permissions. Good first call."),
@@ -249,7 +249,7 @@ Several VS instances: vs_list_instances / vs_select_instance. Visual Studio is s
                     P("expression", "string", "Assignable expression, e.g. p.x or numbers[2]."),
                     P("value", "string", "New value as an expression, e.g. 42 or -1 or 'a'."), Req("expression", "value")),
 
-                T("watch_add", "Add expressions to the agent watch list. Watches are evaluated in every break report and in watch_list, and shown in the VS 'MCP Debugger' window.",
+                T("watch_add", "Add expressions to the agent watch list. Watches are evaluated in every break report and in watch_list, and shown in the VS 'VS MCP' window.",
                     P("expressions", "array", "Expressions to watch.", null, new Dictionary<string, object> { ["type"] = "string" }),
                     P("expression", "string", "A single expression (alternative to expressions).")),
                 T("watch_remove", "Remove watches by expression, 1-based index, or all=true.",

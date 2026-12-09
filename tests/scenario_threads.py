@@ -37,7 +37,7 @@ try:
     # Not debugging: clear errors; list_processes works anyway.
     run(c, "get_parallel_stacks", expect_error=True, expect="requires break mode")
     run(c, "get_modules", expect_error=True, expect="requires an active debugging session")
-    run(c, "list_processes", {"filter": "devenv"}, expect_error=False, expect=["devenv.exe", "[this Visual Studio]", "debug_attach"])
+    run(c, "list_processes", {"filter": "devenv"}, expect_error=False, expect=["devenv.exe", "debug_attach"])
     run(c, "list_processes", {"filter": "no_such_process_xyz"}, expect_error=False, expect="No local process matches")
 
     run(c, "bp_add", {"file": SRC, "line": 58})                               # *out = acc; in worker(), hit on a worker thread

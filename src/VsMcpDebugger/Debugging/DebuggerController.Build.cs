@@ -57,6 +57,21 @@ namespace VsMcpDebugger.Debugging
 
             bool openFolder = IsOpenFolder;
             var cursor = new PaneCursor();
+            if (openFolder)
+            {
+                // Open Folder raises no DTE build events, so completion is read from the Build pane.
+                // VS clears the pane when a build starts; an identical log (e.g. "ninja: no work to do")
+                // would then be indistinguishable from the previous one. Clearing it first makes every
+                // line after this point new.
+                try
+                {
+                    FindPane("Build")?.Clear();
+                }
+                catch
+                {
+                }
+            }
+
             cursor.Set(SafeGet(() => GetPaneText("Build")) ?? "");
             var sw = Stopwatch.StartNew();
 

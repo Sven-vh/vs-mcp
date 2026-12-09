@@ -49,7 +49,7 @@ jobs:
             dist/VsMcpDebugger.vsix
             dist/Install-VsMcpDebugger.ps1
           body: |
-            **MCP Debugger ${{ env.VERSION }}** for Visual Studio 2022 - built from ${{ github.sha }}.
+            **MCP Debugger ${{ env.VERSION }}** for Visual Studio 2022 and 2026 - built from ${{ github.sha }}.
 
             ### Install
             1. Close Visual Studio, double-click **VsMcpDebugger.vsix**, click *Install*.

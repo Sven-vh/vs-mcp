@@ -147,7 +147,7 @@ namespace VsMcpBridge
             if (all.Count == 0)
             {
                 throw new BridgeException(
-                    "No Visual Studio instance with the MCP Debugger extension is running. Ask the user to start Visual Studio 2022 " +
+                    "No Visual Studio instance with the MCP Debugger extension is running. Ask the user to start Visual Studio (2022 or 2026) " +
                     "(the extension loads automatically; check Extensions > Manage Extensions if it does not).");
             }
 

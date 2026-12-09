@@ -15,7 +15,7 @@ namespace VsMcpBridge
         private const string TimeoutDesc = "Max seconds to wait (default ~20); on timeout the program keeps running (wait_for_break).";
 
         public const string Instructions =
-@"Controls the Visual Studio 2022 debugger of a running VS instance (via the MCP Debugger extension).
+@"Controls the Visual Studio (2022/2026) debugger of a running VS instance (via the MCP Debugger extension).
 Flow: vs_status -> bp_add(file, line) -> debug_start -> read the report (location, source, locals, stack) -> step_over / step_into / step_out / debug_continue -> evaluate -> debug_stop.
 Execution tools wait until the debugger breaks or the program exits and return the state: no polling.
 Be economical, every call is a round trip:

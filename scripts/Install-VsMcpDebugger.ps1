@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Installs the MCP Debugger for Visual Studio 2022 and connects it to Claude Code.
+    Installs the MCP Debugger for Visual Studio 2022/2026 and connects it to Claude Code.
 
 .DESCRIPTION
     1. Gets VsMcpDebugger.vsix (from -VsixPath, or the latest GitHub release of -Repo).
-    2. Installs it into Visual Studio 2022 (all editions found). Visual Studio must be closed.
+    2. Installs it into Visual Studio 2022 and 2026 (all editions found). Visual Studio must be closed.
     3. Extracts the bundled bridge to %LOCALAPPDATA%\VsMcpDebugger\bridge\VsMcpBridge.exe.
     4. Registers it with Claude Code as the user-scope MCP server "vs-debugger".
     5. Installs the bundled Claude skill to %USERPROFILE%\.claude\skills\vs-debugger.
@@ -44,7 +44,7 @@ function Write-Note([string]$text) { Write-Host "    $text" -ForegroundColor Yel
 function Get-VsInstances {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     if (-not (Test-Path $vswhere)) { return @() }
-    $json = & $vswhere -products * -version '[17.0,18.0)' -format json
+    $json = & $vswhere -products * -version '[17.0,19.0)' -format json
     if (-not $json) { return @() }
     @($json | ConvertFrom-Json | Where-Object { Test-Path (Join-Path $_.installationPath 'Common7\IDE\VSIXInstaller.exe') })
 }
@@ -129,7 +129,7 @@ function Expand-FromVsix([string]$prefix, [string]$destination) {
 $vsInstalled = $false
 if (-not $SkipVsix) {
     $instances = Get-VsInstances
-    if ($instances.Count -eq 0) { throw 'No Visual Studio 2022 installation found (vswhere).' }
+    if ($instances.Count -eq 0) { throw 'No Visual Studio 2022 or 2026 installation found (vswhere).' }
     if (Test-VsRunning) {
         throw 'Visual Studio is running. Save your work, close Visual Studio and run this again - or run with -SkipVsix to set up Claude Code now and install the extension later.'
     }
@@ -177,7 +177,7 @@ Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
 Write-Host 'Done.' -ForegroundColor Green
-if ($vsInstalled) { Write-Host '  * Start Visual Studio 2022 and open your project (the extension loads automatically).' }
+if ($vsInstalled) { Write-Host '  * Start Visual Studio and open your project (the extension loads automatically).' }
 elseif ($SkipVsix) { Write-Host '  * The Visual Studio extension was NOT installed (-SkipVsix). Close Visual Studio and run this again without -SkipVsix.' }
 Write-Host '  * Start a NEW Claude Code session (or /mcp) and ask e.g. "set a breakpoint in main and step through it".'
 Write-Host '  * In Visual Studio: Tools > MCP Debugger: Enabled (on/off), Tools > Options > MCP Debugger (settings).'

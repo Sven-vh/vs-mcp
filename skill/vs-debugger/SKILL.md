@@ -40,6 +40,7 @@ debug_start(mode="run")        # F5: builds the startup project/item, runs to th
                                # mode="step_over" = F10: stop at the first line of main
 -> read the report: STATE, Location, Source (-> marks the line), Call stack, Locals, Watch, New debug output
 step_over / step_into / step_out (count=N)   |   debug_continue   |   run_to_line(file, line)
+set_next_statement(offset=-3) / (line=60)   # drag the yellow arrow: re-run or skip code, nothing executes
 get_locals(depth=1) / evaluate("p.x * 2") / watch_add(["total", "data[i]"]) / set_variable("total", "0")
 get_callstack -> select_frame(index) to inspect a caller's locals; get_threads -> select_thread(id)
 debug_stop                     # when finished; then remove your breakpoints/watches
@@ -88,6 +89,13 @@ change) and returns the full state, so no polling is needed. On timeout the prog
 - `step_over`/`step_into` require break mode (they do not silently start a new session); start with
   `debug_start(mode="step_over")`.
 - `run_to_line` to a line that never executes runs on to the next breakpoint or program exit.
+- **Moving the yellow arrow** (`set_next_statement`): `offset=-N` goes back to re-run lines, `offset=N` or
+  `line=L` jumps ahead to skip them; nothing executes until the next step/continue. Only within the current
+  function and with the top frame selected (`select_frame(0)`). Moves into another function or onto the
+  function's opening line (prologue) are refused and undone - they would corrupt the stack. The report gives
+  the line actually reached (a line without code snaps to the nearest statement). Going back does not undo
+  side effects (variables keep their values: reset them with `set_variable` if needed); skipping an
+  initialization leaves that variable uninitialized.
 - **Open Folder / CMake** (e.g. a test-suite folder with one target per sub-folder): `debug_start` debugs
   the *startup item selected in the VS toolbar* and builds only that target. To debug another target
   without touching the user's selection: `debug_start(exe="<folder>/out/build/x64-Debug/bin/<target>.exe",

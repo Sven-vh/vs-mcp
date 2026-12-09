@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Stopwatch = System.Diagnostics.Stopwatch;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using EnvDTE;
@@ -653,21 +654,161 @@ namespace VsMcpDebugger.Debugging
             return await ExecuteAndWaitAsync("Run to " + Path.GetFileName(path) + ":" + line, d => d.RunToCursor(false), wait, timeout, guard);
         }
 
-        internal async Task<ToolResult> SetNextStatementAsync(string file, int line)
+        /// <summary>
+        /// Drags the yellow arrow: moves the top frame's instruction pointer to another line without
+        /// executing anything. EnvDTE's SetNextStatement does no checks of its own (unlike dragging in
+        /// the editor): it happily moves into another function, onto a function's prologue, or applies
+        /// a caller frame's line to the top frame, all of which leave a corrupt stack. So the move is
+        /// verified afterwards - same function, and the caller frame (= return address / stack layout)
+        /// unchanged - and reverted when it is not safe, unless <paramref name="allowUnsafe"/>.
+        /// </summary>
+        internal async Task<ToolResult> SetNextStatementAsync(string file, int? line, int? offset, bool allowUnsafe)
         {
             await _jtf.SwitchToMainThreadAsync();
             RequireMode(dbgDebugMode.dbgBreakMode, "set_next_statement");
-            string path = string.IsNullOrEmpty(file)
-                ? SafeGet(() => (Dbg.CurrentStackFrame as EnvDTE90a.StackFrame2)?.FileName)
-                : ResolveSourcePath(file);
-            if (string.IsNullOrEmpty(path))
+            if (line.HasValue == offset.HasValue)
             {
-                return ToolResult.Error("The current frame has no source file; pass 'file'.");
+                return ToolResult.Error("Pass either 'line' (absolute target line) or 'offset' (relative to the current line: -3 goes back three lines, 2 skips two lines).");
             }
 
-            MoveCaret(path, line);
-            Dbg.SetNextStatement();
-            return ToolResult.Ok("Next statement set to " + Path.GetFileName(path) + ":" + line + " (nothing executed yet).\n" + BuildStateReport(full: false));
+            EnvDTE.Thread thread = Dbg.CurrentThread;
+            if (thread == null)
+            {
+                return ToolResult.Error("No current thread.");
+            }
+
+            int frameIndex = CurrentFrameIndex(thread);
+            if (frameIndex > 0)
+            {
+                return ToolResult.Error("Frame #" + frameIndex + " is selected, not the top frame #0 (select_frame, or Visual Studio picked the first frame with source). " +
+                                        "Only the top frame's next statement can be moved - Visual Studio would apply the line to the top frame and corrupt the stack. " +
+                                        "Call select_frame(index=0) first; if frame #0 has no source, step_out until your code is on top.");
+            }
+
+            var frame = Dbg.CurrentStackFrame as EnvDTE90a.StackFrame2;
+            string fromFile = SafeGet(() => frame?.FileName) ?? "";
+            int fromLine = (int)(SafeGet(() => frame?.LineNumber) ?? 0);
+            string fromFunction = SafeGet(() => frame?.FunctionName) ?? "";
+            if (fromFile.Length == 0 || fromLine <= 0)
+            {
+                return ToolResult.Error("The current frame has no source location (e.g. it is inside a system DLL); step_out until you are back in your own code.");
+            }
+
+            string path;
+            int target;
+            if (offset.HasValue)
+            {
+                if (!string.IsNullOrEmpty(file))
+                {
+                    return ToolResult.Error("'file' cannot be combined with 'offset' (an offset is relative to the current line).");
+                }
+
+                path = fromFile;
+                target = fromLine + offset.Value;
+            }
+            else
+            {
+                path = string.IsNullOrEmpty(file) ? fromFile : ResolveSourcePath(file);
+                target = line.Value;
+            }
+
+            if (target < 1)
+            {
+                return ToolResult.Error("Target line " + target + " is before the start of the file.");
+            }
+
+            string fromText = Path.GetFileName(fromFile) + ":" + fromLine;
+            string targetText = Path.GetFileName(path) + ":" + target;
+            string caller = CallerIdentity(thread);
+            try
+            {
+                MoveCaret(path, target);
+                Dbg.SetNextStatement();
+            }
+            catch (COMException ex)
+            {
+                return ToolResult.Error("Visual Studio could not move the next statement to " + targetText + ": " + ex.Message +
+                                        "\nThe next statement is still " + fromText + ".");
+            }
+
+            var now = Dbg.CurrentStackFrame as EnvDTE90a.StackFrame2;
+            string toFile = SafeGet(() => now?.FileName) ?? "";
+            int toLine = (int)(SafeGet(() => now?.LineNumber) ?? 0);
+            string toFunction = SafeGet(() => now?.FunctionName) ?? "";
+            bool sameFunction = toFunction == fromFunction && SamePath(toFile, fromFile);
+            bool stackIntact = CallerIdentity(Dbg.CurrentThread) == caller;
+
+            string problem = null;
+            if (!sameFunction)
+            {
+                problem = targetText + " is in " + (toFunction.Length > 0 ? toFunction : "another function") + ", not in the current function " + fromFunction +
+                          ". The stack frame would still be " + fromFunction + "'s, so locals, arguments and the return address would be garbage.";
+            }
+            else if (!stackIntact)
+            {
+                problem = targetText + (toLine != target ? " (resolved to line " + toLine + ")" : "") + " breaks the call stack: it is most likely the function's opening line (its prologue), " +
+                          "which would set up the stack frame a second time. Use the first statement inside the function instead.";
+            }
+
+            if (problem != null && !allowUnsafe)
+            {
+                bool restored = false;
+                try
+                {
+                    MoveCaret(fromFile, fromLine);
+                    Dbg.SetNextStatement();
+                    var back = Dbg.CurrentStackFrame as EnvDTE90a.StackFrame2;
+                    restored = SafeGet(() => back?.FunctionName) == fromFunction &&
+                               (int)(SafeGet(() => back?.LineNumber) ?? 0) == fromLine &&
+                               CallerIdentity(Dbg.CurrentThread) == caller;
+                }
+                catch (COMException)
+                {
+                }
+
+                return ToolResult.Error("Refused: " + problem + "\n" +
+                                        (restored
+                                            ? "The next statement was put back at " + fromText + "; nothing was executed. (allow_unsafe=true forces the move.)"
+                                            : "WARNING: the original position " + fromText + " could not be restored exactly; the program state may be invalid - consider debug_restart.") +
+                                        "\n" + BuildStateReport(full: false));
+            }
+
+            var sb = new StringBuilder();
+            sb.Append("Next statement moved from ").Append(fromText).Append(" to ").Append(Path.GetFileName(toFile)).Append(':').Append(toLine);
+            if (toLine != target || !SamePath(toFile, path))
+            {
+                sb.Append(" (line ").Append(target).Append(" has no code of its own; Visual Studio picked the nearest statement)");
+            }
+
+            sb.Append(". Nothing was executed.");
+            if (sameFunction && toLine < fromLine)
+            {
+                sb.Append(" Moved back: lines ").Append(toLine).Append('-').Append(fromLine - 1).Append(" will run again on the next step/continue.");
+            }
+            else if (sameFunction && toLine > fromLine)
+            {
+                sb.Append(" Moved forward: lines ").Append(fromLine).Append('-').Append(toLine - 1).Append(" are skipped.");
+            }
+
+            if (problem != null)
+            {
+                sb.Append("\nWARNING (allow_unsafe): ").Append(problem);
+            }
+
+            return ToolResult.Ok(sb.Append('\n').Append(BuildStateReport(full: false)).ToString());
+        }
+
+        /// <summary>Identity of the caller frame (#1): if a move changes it, the stack no longer unwinds the same way.</summary>
+        private static string CallerIdentity(EnvDTE.Thread thread)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            StackFrames frames = SafeGet(() => thread?.StackFrames);
+            if (frames == null || SafeGet(() => frames.Count) < 2)
+            {
+                return "";
+            }
+
+            return DescribeFrame(SafeGet(() => frames.Item(2)));
         }
 
         private void MoveCaret(string path, int line)

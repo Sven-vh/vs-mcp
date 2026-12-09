@@ -55,7 +55,7 @@ namespace VsMcpDebugger.Debugging
                 ["step_into"] = (Permission.Execution, a => _dbg.StepAsync("into", Int(a, "count") ?? 1, Wait(a), Timeout(a))),
                 ["step_out"] = (Permission.Execution, a => _dbg.StepAsync("out", Int(a, "count") ?? 1, Wait(a), Timeout(a))),
                 ["run_to_line"] = (Permission.Execution, a => _dbg.RunToLineAsync(Str(a, "file"), RequiredInt(a, "line"), Wait(a), Timeout(a))),
-                ["set_next_statement"] = (Permission.ModifyState, a => _dbg.SetNextStatementAsync(Str(a, "file"), RequiredInt(a, "line"))),
+                ["set_next_statement"] = (Permission.ModifyState, a => _dbg.SetNextStatementAsync(Str(a, "file"), Int(a, "line"), Int(a, "offset"), Bool(a, "allow_unsafe") ?? false)),
                 ["wait_for_break"] = (Permission.None, a => _dbg.WaitForBreakAsync(Timeout(a))),
                 ["get_location"] = (Permission.None, a => LocationAsync()),
 

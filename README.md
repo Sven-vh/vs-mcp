@@ -202,6 +202,7 @@ vs_status                                             # which VS, solution, debu
 bp_add(file="src/foo.cpp", line=42, condition="i == 3")
 debug_start(mode="run")          # F5 - builds, runs to the first breakpoint ("step_over" = F10: stop at main)
 step_over / step_into / step_out / debug_continue / run_to_line
+set_next_statement(offset=-3)   # drag the yellow arrow: go back to re-run code, or line=N to skip ahead
 get_locals(depth=1) · evaluate("p.x * 2") · watch_add([...]) · set_variable("x", "5")
 get_callstack → select_frame(n) · get_threads → select_thread(id)
 get_console_output (console, or the Output window if there is none) · get_output(pane="Debug") · get_error_list

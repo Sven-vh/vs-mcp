@@ -155,7 +155,7 @@ namespace VsMcpDebugger.Debugging
             RequireMode(dbgDebugMode.dbgBreakMode, "get_threads");
             var sb = new StringBuilder();
             int currentId = SafeGet(() => Dbg.CurrentThread.ID);
-            sb.AppendLine("Threads ('>' = current; select_thread(thread_id) to switch):");
+            sb.AppendLine("Threads ('>' = current; select_thread(thread_id) to switch, thread_freeze(thread_id) to freeze, get_parallel_stacks for all stacks):");
             foreach (EnvDTE.Thread t in Dbg.CurrentProgram.Threads)
             {
                 StackFrame top = null;

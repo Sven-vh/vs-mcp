@@ -104,6 +104,14 @@ change) and returns the full state, so no polling is needed. On timeout the prog
   first frame in the user's code, or `step_out`.
 - Attach to an already running process: `debug_attach(process_name="game.exe")` or `pid=`; finish with
   `debug_stop(detach=true)` to leave it running.
+- **Multithreading**: `get_parallel_stacks` groups all threads by identical call stacks (what is every thread
+  doing? deadlocks, worker pools); `evaluate_all_threads("expr")` evaluates one expression in each thread's top
+  frame (`frame="source"` = topmost frame with source; the current thread/frame is restored);
+  `thread_freeze(thread_id)` / `thread_freeze(thread_id, frozen=false)` keeps a thread suspended while the others
+  run (isolate a race) - never freeze the thread you are stepping, and thaw what you froze.
+- **Low level**: `get_registers()` (native frames only; `names=["xmm0","@rsp+8"]` for specific ones),
+  `get_modules(filter="ucrt")` (which DLLs/paths are loaded, base + size), `list_processes(filter="game")` to
+  find a pid for `debug_attach`.
 - `vs_execute_command` (any VS command, e.g. `Debug.Exceptions`) is off unless the user enabled it.
 
 ## 5. All tools
@@ -115,4 +123,6 @@ Execution: `debug_start`, `debug_attach`, `debug_stop`, `debug_restart`, `debug_
 Breakpoints: `bp_add`, `bp_remove`, `bp_set_enabled`, `bp_list`.
 Inspection: `get_callstack`, `select_frame`, `get_threads`, `select_thread`, `get_locals`, `evaluate`,
 `set_variable`, `watch_add`, `watch_remove`, `watch_list`.
+Threads/processes: `thread_freeze`, `get_parallel_stacks`, `evaluate_all_threads`, `get_registers`, `get_modules`,
+`list_processes`.
 Output: `get_output`, `get_console_output`. Dialogs: `debuggee_dialog`. Escape hatch: `vs_execute_command`.

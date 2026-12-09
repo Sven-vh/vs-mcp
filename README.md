@@ -204,7 +204,7 @@ debug_start(mode="run")          # F5 - builds, runs to the first breakpoint ("s
 step_over / step_into / step_out / debug_continue / run_to_line
 set_next_statement(offset=-3)   # drag the yellow arrow: go back to re-run code, or line=N to skip ahead
 get_locals(depth=1) · evaluate("p.x * 2") · watch_add([...]) · set_variable("x", "5")
-get_callstack → select_frame(n) · get_threads → select_thread(id)
+get_callstack → select_frame(n) · get_threads → select_thread(id) · get_parallel_stacks · evaluate_all_threads("x")
 get_console_output (console, or the Output window if there is none) · get_output(pane="Debug") · get_error_list
 debug_stop                       # then remove the breakpoints and watches you added
 ```
@@ -221,7 +221,7 @@ debug_stop                       # then remove the breakpoints and watches you a
   clean up after yourself.
 
 <details>
-<summary>All 37 tools</summary>
+<summary>All 43 tools</summary>
 
 | Area | Tools |
 |---|---|
@@ -230,6 +230,7 @@ debug_stop                       # then remove the breakpoints and watches you a
 | Execution | `debug_start`, `debug_attach`, `debug_stop`, `debug_restart`, `debug_break`, `debug_continue`, `step_over`, `step_into`, `step_out`, `run_to_line`, `set_next_statement`, `wait_for_break`, `get_location` |
 | Breakpoints | `bp_add`, `bp_remove`, `bp_set_enabled`, `bp_list` |
 | Inspection | `get_callstack`, `select_frame`, `get_threads`, `select_thread`, `get_locals`, `evaluate`, `set_variable`, `watch_add`, `watch_remove`, `watch_list` |
+| Threads / processes | `thread_freeze`, `get_parallel_stacks`, `evaluate_all_threads`, `get_registers`, `get_modules`, `list_processes` |
 | Output | `get_output`, `get_console_output` |
 | Dialogs | `debuggee_dialog` (read / click / close message boxes of the program or of VS) |
 | Escape hatch | `vs_execute_command` (off unless the user enables it) |
